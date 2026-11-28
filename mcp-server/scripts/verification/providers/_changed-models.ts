@@ -17,15 +17,7 @@ export const CHANGED_MODELS: Record<string, ChangedModels> = {
   // cerebras entry removed as of v1.1.0 — provider fully deprecated (free tier replaced by mandatory payment method)
   // github-models entry removed as of v1.0.9 — provider fully deprecated (see src/providers/github-models.ts)
   // mistral entry removed as of v1.1.3 — provider fully deprecated (free tier removed upstream in PR #232 / #234)
-  axforge: {
-    added: [
-      'qwen3.8-27b',
-      'qwen3.8-flash-next',
-      'glm-5.3-flash',
-      'mimo-v2.6-flash',
-    ],
-    removed: [],
-  },
+  // axforge deferred per user request
   cohere: {
     added: [],
     removed: [],
