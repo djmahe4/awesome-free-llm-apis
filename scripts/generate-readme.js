@@ -14,6 +14,7 @@ const MONTHLY_VIEWS = '250,000+';
 
 const SPONSORS = [
 	{name: 'Okapi', url: 'https://okapi.bot/go/awesome-free-llm-apis', tier: 'sponsor', tagline: 'Free API watcher. No more breaking changes.', logoLight: 'media/okapi-logo-light.svg', logoDark: 'media/okapi-logo-dark.svg'},
+	{name: 'Weflayr', url: 'https://weflayr.com/?utm_source=github&utm_medium=awesome-free-llm-apis&utm_campaign=listing', tier: 'sponsor', tagline: 'The next-generation AI Gateway.', logoLight: 'media/weflayr-logo-light.svg', logoDark: 'media/weflayr-logo-dark.svg', width: 180},
 ];
 
 const LOGO_WIDTH = {gold: 280, sponsor: 140};
@@ -47,7 +48,12 @@ function sponsorsSection() {
 
 	const sections = [`<h3 align="center">Gold sponsors</h3>\n\n${goldBlocks.join('\n\n')}`];
 	if (sponsors.length > 0) {
-		sections.push(`<h3 align="center">Sponsors</h3>\n\n${sponsors.map(s => sponsorBlock(s, LOGO_WIDTH.sponsor)).join('\n\n')}`);
+		const cells = sponsors.map(s => {
+			const logo = sponsorLogo(s, s.width || LOGO_WIDTH.sponsor).replace(/^\t/gm, '\t\t\t');
+			const tagline = s.tagline ? `\n\t\t\t<br>\n\t\t\t<sub>${s.tagline}</sub>` : '';
+			return `\t\t<td align="center" width="300">\n${logo}${tagline}\n\t\t</td>`;
+		}).join('\n');
+		sections.push(`<h3 align="center">Sponsors</h3>\n\n<table align="center">\n\t<tr>\n${cells}\n\t</tr>\n</table>`);
 	}
 
 	sections.push(`<p align="center"><sub>${MONTHLY_VIEWS} views a month from developers · <a href="${SPONSORS_PAGE}">Become a sponsor</a></sub></p>`);
@@ -140,31 +146,14 @@ const footnoteLines = data.footnotes
 	.map(f => `[^${f.id}]: ${f.text}`)
 	.join('\n');
 
-const mcpServerSection = [
-	'### 🚀 Integrated MCP Server',
-	'',
-	'The [`mcp-server`](mcp-server/) directory contains an enterprise-grade MCP server (`@mcp:free-llm-apis`) exposing 15 zero-cost tools:',
-	'- **Universal Chat Pipeline (`use_free_llm`)**: Deterministic quantum-inspired model routing across 70+ free models with automatic failover and background DAG subtask execution.',
-	'- **Search Grounding (`SearchRouterMiddleware`)**: Free multi-provider web search fallback (`Parallel AI` &rarr; `TinyFish` &rarr; `Tavily` &rarr; `DuckDuckGo MCP` &rarr; `Jina AI` &rarr; `SearXNG`) with persistent circuit breaker tracking.',
-	'- **Autonomous Multi-Agent Harness (`agent_harness`)**: Declarative agent workflows, file ownership locks, reasoning scope isolation, and human-in-the-loop approvals.',
-	'- **Persistent Workspace Memory & Wiki (`manage_memory`)**: Content-addressed vector storage, automatic ADR harvesting, and persistent health tracking rooted to your project workspace.',
-	'- **Refactoring & Diagnostics**: OMP-style multi-file refactoring (`coding_agents`), offline local model patching (`local_llm_patch`), multi-hypothesis reasoning (`quantum_tool`), real browser automation (`browser_tool`), and visual UI regression testing (`vision_tool`).',
-	'',
-	'> [!TIP]',
-	'> To enable full agentic capabilities in your IDE (Claude Desktop, Cursor, Windsurf), follow the [MCP Setup Guide](mcp-server/docs/setup.md) and [Client Configurations](mcp-server/README.md#client-configurations).',
-].join('\n');
-
 const parts = [
 	HEADER,
 	'',
 	'## Contents',
 	'',
-	'- [Integrated MCP Server](#-integrated-mcp-server)',
 	'- [Provider APIs](#provider-apis)',
 	'- [Inference providers](#inference-providers)',
 	'- [Glossary](#glossary)',
-	'',
-	mcpServerSection,
 	'',
 	'## Provider APIs',
 	'',
