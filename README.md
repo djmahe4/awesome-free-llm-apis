@@ -31,30 +31,16 @@
 
 <h3 align="center">Sponsors</h3>
 
-<table align="center">
-	<tr>
-		<td align="center" width="300">
-			<a href="https://okapi.bot/go/awesome-free-llm-apis">
-				<picture>
-					<source media="(prefers-color-scheme: dark)" srcset="media/okapi-logo-dark.svg">
-					<img src="media/okapi-logo-light.svg" width="140" alt="Okapi">
-				</picture>
-			</a>
-			<br>
-			<sub>Free API watcher. No more breaking changes.</sub>
-		</td>
-		<td align="center" width="300">
-			<a href="https://weflayr.com/?utm_source=github&utm_medium=awesome-free-llm-apis&utm_campaign=listing">
-				<picture>
-					<source media="(prefers-color-scheme: dark)" srcset="media/weflayr-logo-dark.svg">
-					<img src="media/weflayr-logo-light.svg" width="180" alt="Weflayr">
-				</picture>
-			</a>
-			<br>
-			<sub>The next-generation AI Gateway.</sub>
-		</td>
-	</tr>
-</table>
+<p align="center">
+	<a href="https://okapi.bot/go/awesome-free-llm-apis">
+		<picture>
+			<source media="(prefers-color-scheme: dark)" srcset="media/okapi-logo-dark.svg">
+			<img src="media/okapi-logo-light.svg" width="140" alt="Okapi">
+		</picture>
+	</a>
+	<br>
+	<sub>Free API watcher. No more breaking changes.</sub>
+</p>
 
 <p align="center"><sub>250,000+ views a month from developers · <a href="https://opencollective.com/awesome-free-llm-apis">Become a sponsor</a></sub></p>
 
@@ -62,9 +48,22 @@
 
 ## Contents
 
+- [Integrated MCP Server](#-integrated-mcp-server)
 - [Provider APIs](#provider-apis)
 - [Inference providers](#inference-providers)
 - [Glossary](#glossary)
+
+### 🚀 Integrated MCP Server
+
+The [`mcp-server`](mcp-server/) directory contains an enterprise-grade MCP server (`@mcp:free-llm-apis`) exposing 15 zero-cost tools:
+- **Universal Chat Pipeline (`use_free_llm`)**: Deterministic quantum-inspired model routing across 70+ free models with automatic failover and background DAG subtask execution.
+- **Search Grounding (`SearchRouterMiddleware`)**: Free multi-provider web search fallback (`Parallel AI` &rarr; `TinyFish` &rarr; `Tavily` &rarr; `DuckDuckGo MCP` &rarr; `Jina AI` &rarr; `SearXNG`) with persistent circuit breaker tracking.
+- **Autonomous Multi-Agent Harness (`agent_harness`)**: Declarative agent workflows, file ownership locks, reasoning scope isolation, and human-in-the-loop approvals.
+- **Persistent Workspace Memory & Wiki (`manage_memory`)**: Content-addressed vector storage, automatic ADR harvesting, and persistent health tracking rooted to your project workspace.
+- **Refactoring & Diagnostics**: OMP-style multi-file refactoring (`coding_agents`), offline local model patching (`local_llm_patch`), multi-hypothesis reasoning (`quantum_tool`), real browser automation (`browser_tool`), and visual UI regression testing (`vision_tool`).
+
+> [!TIP]
+> To enable full agentic capabilities in your IDE (Claude Desktop, Cursor, Windsurf), follow the [MCP Setup Guide](mcp-server/docs/setup.md) and [Client Configurations](mcp-server/README.md#client-configurations).
 
 ## Provider APIs
 

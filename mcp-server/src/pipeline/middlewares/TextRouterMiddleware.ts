@@ -117,6 +117,7 @@ export class TextRouterMiddleware implements Middleware {
             '@cf/qwen/qwen3.8-27b',
         ],
         [TaskType.Coding]: [
+            'qwen/qwen3-coder-480b-a35b:free',
             'Qwen/Qwen3.8-Flash',
             'Qwen3.5-397B-A17B',
             'Qwen3.8-27B',

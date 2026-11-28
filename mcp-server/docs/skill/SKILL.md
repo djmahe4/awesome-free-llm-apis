@@ -407,6 +407,7 @@ If the `@mcp:free-llm-apis` server or `mcp-server/` folder is not found in the i
 > kilocode     (8 models)
 > cloudflare   (4 models)
 > huggingface  (4 models)
+> runcrate     (4 models)
 > gonka        (3 models)
 > ovhcloud     (3 models)
 > modelscope   (3 models)
