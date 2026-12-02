@@ -687,6 +687,7 @@ export interface SkillWriterRuleMatch {
   unstructuredReferenceDump?: boolean;
   referencedFiles?: string[];
   unreferencedFiles?: string[];
+  externalRefs?: string[];
   tokenOptimization?: TokenOptimizationReport;
 }
 
@@ -699,7 +700,7 @@ export interface SkillWriterRuleMatch {
 export function matchSkillWriterRules(
   skillContent: string,
   availableTools: string[] = [],
-  options?: { maxLines?: number; knownReferenceFiles?: string[] }
+  options?: { maxLines?: number; knownReferenceFiles?: string[]; knownSkillBundles?: string[] }
 ): SkillWriterRuleMatch {
   const missingSections: string[] = [];
   const missingKeywords: string[] = [];
@@ -792,6 +793,43 @@ export function matchSkillWriterRules(
     }
   }
 
+  // 5b. Flag relative links escaping SKILL.md directory (../ or ..\)
+  const externalRefs = Array.from(
+    new Set(
+      Array.from(skillContent.matchAll(/\[[^\]]*\]\(([^)]+)\)/g))
+        .map(m => m[1].trim())
+        .filter(href => /^\.\.[/\\]/.test(href))
+    )
+  );
+  if (externalRefs.length > 0) {
+    driftSuggestions.push(
+      `Found ${externalRefs.length} reference(s) escaping SKILL.md directory (${externalRefs.slice(0, 3).join(', ')}). Keep bundle references self-contained under references/ or bundles/.`
+    );
+  }
+
+  // 5c. Suggest dashboard HTTP tool-call endpoint reference for RT testing (for MCP tool skills)
+  const knownBundles = (options?.knownSkillBundles ?? []).map(t => t.toLowerCase());
+  const ownNameMatch = skillContent.match(/^name:\s*([A-Za-z0-9_-]+)/m);
+  const ownName = ownNameMatch ? ownNameMatch[1].toLowerCase() : '';
+  if (knownBundles.includes(ownName) && !/\/api\/tool(?:-docs)?|localhost:\d+|npm run dashboard/i.test(skillContent)) {
+    driftSuggestions.push(
+      'Missing dashboard HTTP tool-call reference (POST /api/tool or GET /api/tool-docs/:name). Include an endpoint example for real-time testing.'
+    );
+  }
+
+  // 5d. Detect cross-skill mentions without bundle/skill cross-links
+  const unlinkedMentions = knownBundles.filter(s => {
+    if (s === ownName) return false;
+    const mentioned = new RegExp(`\\b${s}\\b`, 'i').test(skillContent);
+    const linked = new RegExp(`(?:bundles/${s}/SKILL\\.md|skill\\s+['"\`]${s}['"\`])`, 'i').test(skillContent);
+    return mentioned && !linked;
+  });
+  if (unlinkedMentions.length > 0) {
+    driftSuggestions.push(
+      `Mentions sibling skill(s) without cross-linking: ${unlinkedMentions.slice(0, 5).join(', ')}. Link or reference their skill bundles.`
+    );
+  }
+
   // 6. Token Footprint & Optimization Budgeting
   const estimatedTokens = Math.round(skillContent.length / 3.8);
   const recommendedBudgetTokens = 1200;
@@ -828,6 +866,7 @@ export function matchSkillWriterRules(
     unstructuredReferenceDump,
     referencedFiles,
     unreferencedFiles,
+    externalRefs,
     tokenOptimization,
   };
 }
