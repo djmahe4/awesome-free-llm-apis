@@ -19,6 +19,7 @@ export class GeminiProvider extends BaseProvider {
     { id: 'gemini-3.1-flash-lite', name: 'Gemini 3.1 Flash Lite Preview' },
     { id: 'gemma-4-31b-it', name: 'Gemma 4 31B' },
     { id: 'gemma-4-26b-a4b-it', name: 'Gemma 4 26B' },
+    { id: 'gemini-live-2.5-flash-preview', name: 'Gemini Live 2.5 Flash Preview' },
   ];
 
   private cachedPythonPath?: string;
