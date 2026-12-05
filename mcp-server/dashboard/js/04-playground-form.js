@@ -10,6 +10,7 @@ const TOOLS = [
       { id: 'prompt', label: 'User Message', type: 'textarea', placeholder: 'Write a Hello World in Go' },
       { id: 'model',  label: 'Model Override', type: 'model-picker' },
       { id: 'keywords', label: 'Keywords (comma-separated)', type: 'text', placeholder: 'e.g. jwt, security' },
+      { id: 'offline_only', label: 'Offline Only (Local Ollama under VRAM lock)', type: 'checkbox' },
     ]
   },
   {
@@ -51,7 +52,14 @@ const TOOLS = [
     id: 'manage_memory', label: 'manage_memory', icon: '🧠',
     tag: 'Memory',
     fields: [
-      { id: 'action',         label: 'Action', type: 'select', options: ['search','list','stats','clear','wiki_search','wiki_write','wiki_list','wiki_read','node_add','node_link','node_list','node_get','node_review','graph_query','adr_write','adr_list','eisenhower_add','eisenhower_list','eisenhower_complete','pomodoro_start','pomodoro_stop','pomodoro_list'] },
+      { id: 'action',         label: 'Action', type: 'select', options: ['search','list','stats','clear','wiki_search','wiki_write','wiki_list','wiki_read','node_add','node_link','node_list','node_get','node_review','graph_query','adr_write','adr_list','eisenhower_add','eisenhower_list','eisenhower_complete','pomodoro_start','pomodoro_stop','pomodoro_list','audit_file','audit_documentation','decompose_task','resolve_workspace_lock'] },
+      { id: 'workspace_root', label: 'Workspace Root', type: 'text', placeholder: 'C:/path/to/workspace', showFor: ['audit_file','audit_documentation','decompose_task','resolve_workspace_lock'] },
+      { id: 'filePaths',      label: 'File Paths (comma-separated)', type: 'text', placeholder: 'src/server.ts, docs/index.md', showFor: ['audit_file','audit_documentation'] },
+      { id: 'candidateFiles', label: 'Candidate Files (comma-separated)', type: 'text', placeholder: 'src/auth.ts, src/server.ts', showFor: ['decompose_task'] },
+      { id: 'maxSubtasks',    label: 'Max Subtasks', type: 'number', placeholder: '10', showFor: ['decompose_task'] },
+      { id: 'includeTests',   label: 'Include tests', type: 'toggle', showFor: ['audit_file','audit_documentation'] },
+      { id: 'hypothesize',    label: 'Hypothesize with offline model', type: 'toggle', showFor: ['audit_file','audit_documentation'] },
+      { id: 'compareGraph',   label: 'Compare against DiskSymbolDb graph', type: 'toggle', showFor: ['audit_file','audit_documentation'] },
       { id: 'query',          label: 'Query', type: 'text', placeholder: 'authentication patterns', showFor: ['search','wiki_search'] },
       { id: 'limit',          label: 'Limit (results)', type: 'number', placeholder: '5', showFor: ['search','wiki_search'] },
       { id: 'title',          label: 'Title', type: 'text', placeholder: 'Auth Overview', showFor: ['wiki_write','wiki_read','adr_write'] },
@@ -65,7 +73,7 @@ const TOOLS = [
       { id: 'from',           label: 'From Node ID', type: 'text', placeholder: 'a1b2c3...', showFor: ['node_link'] },
       { id: 'to',             label: 'To Node ID', type: 'text', placeholder: 'd4e5f6...', showFor: ['node_link'] },
       { id: 'relation',       label: 'Relation Label', type: 'text', placeholder: 'relates-to', showFor: ['node_link'] },
-      { id: 'task',           label: 'Task', type: 'text', placeholder: 'Ship the release notes', showFor: ['eisenhower_add'] },
+      { id: 'task',           label: 'Task / Goal to Decompose', type: 'text', placeholder: 'Ship the release notes', showFor: ['eisenhower_add','decompose_task'] },
       { id: 'urgent',         label: 'Urgent', type: 'toggle', showFor: ['eisenhower_add'] },
       { id: 'important',      label: 'Important', type: 'toggle', showFor: ['eisenhower_add'] },
       { id: 'autoClassify',   label: 'Let an LLM classify urgent/important (opt-in)', type: 'toggle', showFor: ['eisenhower_add'] },
@@ -240,11 +248,11 @@ const TOOLS = [
     id: 'reverse_tool', label: 'reverse_tool', icon: '🔍',
     tag: 'Reverse Engineering Analyzer',
     fields: [
-      { id: 'action', label: 'Action', type: 'select', options: ['status', 'abort', 'list_capabilities', 'analyze_javascript', 'analyze_artifact', 'get_evidence', 'scan_github', 'inspect_model', 'infer_layer_roles', 'trace_layer_execution', 'reconstruct_training_samples', 'extract_model_layer', 'analyze_model_layer', 'quantize_layer', 'assemble_moe', 'run_reasoning_model', 'run_yolo_nn', 'run_scene_augmentation', 'run_depth_parallax', 'animate_still', 'reverse_vlm_generate', 'separate_audio_stems', 'inspect_ocr_tokens', 'program_weight_space'] },
-      { id: 'target', label: 'Target File / Evidence ID', type: 'text', placeholder: 'path/to/file, image/audio path, owner/repo, or ev-123', showFor: ['list_capabilities', 'analyze_javascript', 'analyze_artifact', 'get_evidence', 'scan_github', 'inspect_model', 'infer_layer_roles', 'trace_layer_execution', 'reconstruct_training_samples', 'extract_model_layer', 'analyze_model_layer', 'quantize_layer', 'assemble_moe', 'run_reasoning_model', 'run_yolo_nn', 'run_scene_augmentation', 'run_depth_parallax', 'animate_still', 'reverse_vlm_generate', 'separate_audio_stems', 'inspect_ocr_tokens', 'program_weight_space'] },
+      { id: 'action', label: 'Action', type: 'select', options: ['status', 'abort', 'list_capabilities', 'analyze_javascript', 'analyze_artifact', 'get_evidence', 'scan_github', 'inspect_model', 'infer_layer_roles', 'trace_layer_execution', 'reconstruct_training_samples', 'extract_model_layer', 'analyze_model_layer', 'quantize_layer', 'assemble_moe', 'run_reasoning_model', 'run_yolo_nn', 'run_scene_augmentation', 'run_depth_parallax', 'animate_still', 'reverse_vlm_generate', 'separate_audio_stems', 'inspect_ocr_tokens', 'program_weight_space', 'animate_concept'] },
+      { id: 'target', label: 'Target File / Evidence ID', type: 'text', placeholder: 'path/to/file, image/audio path, owner/repo, or ev-123', showFor: ['list_capabilities', 'analyze_javascript', 'analyze_artifact', 'get_evidence', 'scan_github', 'inspect_model', 'infer_layer_roles', 'trace_layer_execution', 'reconstruct_training_samples', 'extract_model_layer', 'analyze_model_layer', 'quantize_layer', 'assemble_moe', 'run_reasoning_model', 'run_yolo_nn', 'run_scene_augmentation', 'run_depth_parallax', 'animate_still', 'reverse_vlm_generate', 'separate_audio_stems', 'inspect_ocr_tokens', 'program_weight_space', 'animate_concept'] },
       { id: 'authorization', label: 'Authorization Framing', type: 'select', options: ['', 'ctf', 'lab', 'consent'], showFor: ['list_capabilities', 'analyze_javascript', 'analyze_artifact', 'get_evidence', 'scan_github', 'inspect_model', 'infer_layer_roles', 'trace_layer_execution', 'reconstruct_training_samples', 'extract_model_layer', 'analyze_model_layer', 'quantize_layer', 'assemble_moe', 'run_reasoning_model', 'run_yolo_nn', 'run_scene_augmentation', 'run_depth_parallax', 'animate_still', 'reverse_vlm_generate', 'separate_audio_stems', 'inspect_ocr_tokens', 'program_weight_space'] },
       { id: 'sessionId', label: 'Session ID (Async)', type: 'text', placeholder: 'sess-123', showFor: ['status', 'abort', 'scan_github', 'inspect_model', 'infer_layer_roles', 'trace_layer_execution', 'reconstruct_training_samples', 'extract_model_layer', 'analyze_model_layer', 'quantize_layer', 'assemble_moe', 'run_reasoning_model', 'run_yolo_nn', 'run_scene_augmentation', 'run_depth_parallax', 'animate_still', 'reverse_vlm_generate', 'separate_audio_stems', 'inspect_ocr_tokens', 'program_weight_space'] },
-      { id: 'options', label: 'Analysis Options (JSON)', type: 'textarea', placeholder: '{"depthMode":"model","depthLayers":16,"method":"htdemucs","explicitConsentAck":true}', showFor: ['analyze_javascript', 'analyze_artifact', 'scan_github', 'inspect_model', 'infer_layer_roles', 'trace_layer_execution', 'reconstruct_training_samples', 'extract_model_layer', 'analyze_model_layer', 'quantize_layer', 'assemble_moe', 'run_reasoning_model', 'run_yolo_nn', 'run_scene_augmentation', 'run_depth_parallax', 'animate_still', 'reverse_vlm_generate', 'separate_audio_stems', 'inspect_ocr_tokens', 'program_weight_space'] }
+      { id: 'options', label: 'Analysis Options (JSON)', type: 'textarea', placeholder: '{"depthMode":"model","depthLayers":16,"method":"htdemucs","explicitConsentAck":true}', showFor: ['analyze_javascript', 'analyze_artifact', 'scan_github', 'inspect_model', 'infer_layer_roles', 'trace_layer_execution', 'reconstruct_training_samples', 'extract_model_layer', 'analyze_model_layer', 'quantize_layer', 'assemble_moe', 'run_reasoning_model', 'run_yolo_nn', 'run_scene_augmentation', 'run_depth_parallax', 'animate_still', 'reverse_vlm_generate', 'separate_audio_stems', 'inspect_ocr_tokens', 'program_weight_space', 'animate_concept'] }
     ]
   }
 ];

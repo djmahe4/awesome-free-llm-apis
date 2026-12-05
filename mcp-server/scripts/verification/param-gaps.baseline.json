@@ -44,18 +44,25 @@
   },
   "manage_memory": {
     "playground": [
-      "workspace_root"
+      "applyFeedback"
     ],
     "quickstart": [
       "aborted",
+      "applyFeedback",
       "autoClassify",
+      "candidateFiles",
+      "compareGraph",
       "content",
       "durationMinutes",
+      "filePaths",
       "from",
+      "hypothesize",
       "important",
       "includeCompleted",
+      "includeTests",
       "label",
       "links",
+      "maxSubtasks",
       "namespace",
       "node",
       "nodeId",

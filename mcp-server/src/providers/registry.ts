@@ -17,6 +17,7 @@ import { PollinationsProvider } from './pollinations.js';
 import { AionLabsProvider } from './aionlabs.js';
 import { GonkaProvider } from './gonka.js';
 import { OVHcloudProvider } from './ovhcloud.js';
+import { RuncrateProvider } from './runcrate.js';
 import type { Provider, ProviderModel } from './types.js';
 
 export class ProviderRegistry {
@@ -46,7 +47,8 @@ export class ProviderRegistry {
       new PollinationsProvider(),
       new AionLabsProvider(),
       new GonkaProvider(),
-      new OVHcloudProvider()
+      new OVHcloudProvider(),
+      new RuncrateProvider()
     ];
     for (const p of allProviders) {
       this.providers.set(p.id, p);

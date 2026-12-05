@@ -17,6 +17,7 @@ export const CHANGED_MODELS: Record<string, ChangedModels> = {
   // cerebras entry removed as of v1.1.0 — provider fully deprecated (free tier replaced by mandatory payment method)
   // github-models entry removed as of v1.0.9 — provider fully deprecated (see src/providers/github-models.ts)
   // mistral entry removed as of v1.1.3 — provider fully deprecated (free tier removed upstream in PR #232 / #234)
+  // axforge deferred per user request
   cohere: {
     added: [],
     removed: [],
@@ -190,6 +191,16 @@ export const CHANGED_MODELS: Record<string, ChangedModels> = {
     removed: [
       'Mistral-Nemo-Instruct-2407',
     ],
+  },
+  runcrate: {
+    added: [
+      'deepseek-ai/DeepSeek-V4.1-Flash',
+      'zai-org/GLM-5.3-Flash',
+      'zai-org/GLM-5.3',
+      'Qwen/Qwen3.8-Flash',
+      'openai/gpt-oss-120b',
+    ],
+    removed: [],
   },
   zhipu: {
     added: [],

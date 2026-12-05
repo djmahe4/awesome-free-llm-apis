@@ -133,3 +133,24 @@ Session tracking in the same `ProductivityMemory` store as the Eisenhower matrix
 { "action": "pomodoro_list", "workspace_root": "...", "pomodoroLimit": 20 }
 // → { sessions: [...] }
 ```
+
+
+---
+
+## Wiki Maintainer (`src/memory/wiki-maintainer.ts`)
+
+- Triggered by `graph-diff` when the repository dependency graph changes; queues affected wiki pages for maintenance.
+- Re-runs claim probes, updates page confidence, and refreshes cross-references under `withFileLock` (`LOCK_WAIT_MS = 30000`).
+
+## Foldable DAG (`src/memory/foldable-dag.ts`)
+
+- Provides a collapsible view over `DagMemory`, folding sub-graphs into summary nodes so `graph_query` stays navigable within context budgets.
+
+## Wiki Claim Verification (`src/memory/wiki-claims.ts`)
+
+- `WIKI_CLAIM_VERIFICATION` controls probe enforcement: `warn` (default, tags refuted pages `unverified`), `enforce` (blocks confidence rise and gates auto-ADR creation), or `off`.
+
+## Auto-ADR Extraction & Page Eviction
+
+- **Auto-ADR**: Passively scans agent completions for decision keywords (`/decided to/i`, `/chose\s+.*\s+over\s+.*/i`, `/we\s+use\s+.*\s+because/i`, `/decision:/i`). Prefer explicit `adr_write` for deliberate decisions.
+- **Eviction**: `wiki_write` evicts lowest-confidence × oldest pages when total pages exceed `WIKI_MAX_PAGES`.

@@ -757,6 +757,7 @@
               <tr><td>AionLabs</td><td><code>AIONLABS_API_KEY</code></td><td><a href="https://api.aionlabs.ai" target="_blank" rel="noopener noreferrer">api.aionlabs.ai</a></td></tr>
               <tr><td>Gonka Broker</td><td><code>GONKA_API_KEY</code></td><td><a href="https://app.gonkabroker.com/signup" target="_blank" rel="noopener noreferrer">app.gonkabroker.com/signup</a></td></tr>
               <tr><td>OVHcloud AI Endpoints</td><td><code>OVHCLOUD_API_KEY</code></td><td><a href="https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/" target="_blank" rel="noopener noreferrer">ovhcloud.com (Optional / Keyless 2 RPM)</a></td></tr>
+              <tr><td>Runcrate</td><td><code>RUNCRATE_API_KEY</code></td><td><a href="https://runcrate.ai" target="_blank" rel="noopener noreferrer">runcrate.ai (Requires GitHub sign-in for cardless free tier)</a></td></tr>
               <tr><td>GitHub Models (Deprecated)</td><td><code>GITHUB_TOKEN</code></td><td><a href="https://github.com/settings/tokens" target="_blank" rel="noopener noreferrer">github.com/settings/tokens</a></td></tr>
               <tr><td>Cerebras (Deprecated)</td><td><code>CEREBRAS_API_KEY</code></td><td><a href="https://cloud.cerebras.ai/" target="_blank" rel="noopener noreferrer">cloud.cerebras.ai</a></td></tr>
             </tbody>
@@ -810,6 +811,7 @@
               <tr><td><code>skipIndexing</code></td><td>boolean</td><td></td><td>Skip pre-emptive workspace re-indexing pass for fast single-file queries</td></tr>
               <tr><td><code>keywords</code></td><td>string[]</td><td></td><td>Steers which reference-doc sections get prioritized</td></tr>
               <tr><td><code>skill</code></td><td>string</td><td></td><td>Load a named skill's instructions before executing</td></tr>
+              <tr><td><code>offline_only</code></td><td>boolean</td><td></td><td>Restricts execution strictly to offline local models (Ollama local under VRAM lock)</td></tr>
               <tr><td><code>google_search</code></td><td>boolean</td><td></td><td>Triggers web grounding cascade across search providers</td></tr>
             </tbody>
           </table>
@@ -941,7 +943,7 @@
           <table class="qs-table">
             <thead><tr><th>Param</th><th>Type</th><th>Required</th><th>Notes</th></tr></thead>
             <tbody>
-              <tr><td><code>action</code></td><td>enum</td><td>✓</td><td>search | list | stats | clear | wiki_search | wiki_write | wiki_list | wiki_read | node_add | node_link | node_list | node_get | node_review | graph_query | adr_write | adr_list | eisenhower_add | eisenhower_list | eisenhower_complete | pomodoro_start | pomodoro_stop | pomodoro_list</td></tr>
+              <tr><td><code>action</code></td><td>enum</td><td>✓</td><td>search | list | stats | clear | wiki_search | wiki_write | wiki_list | wiki_read | node_add | node_link | node_list | node_get | node_review | graph_query | adr_write | adr_list | eisenhower_add | eisenhower_list | eisenhower_complete | pomodoro_start | pomodoro_stop | pomodoro_list | audit_file | audit_documentation | decompose_task | resolve_workspace_lock</td></tr>
               <tr><td><code>workspace_root</code></td><td>string</td><td></td><td>Workspace directory root</td></tr>
               <tr><td><code>query</code></td><td>string</td><td>for search</td><td>Search terms for semantic lookup</td></tr>
               <tr><td><code>limit</code></td><td>number</td><td></td><td>Maximum returned items (default 10)</td></tr>
@@ -1023,7 +1025,7 @@
           <table class="qs-table">
             <thead><tr><th>Param</th><th>Type</th><th>Required</th><th>Notes</th></tr></thead>
             <tbody>
-              <tr><td><code>action</code></td><td>enum: status | abort | list_capabilities | analyze_javascript | analyze_artifact | get_evidence | scan_github | inspect_model | infer_layer_roles | trace_layer_execution | reconstruct_training_samples | extract_model_layer | analyze_model_layer | quantize_layer | assemble_moe | run_reasoning_model | run_yolo_nn | run_scene_augmentation | run_depth_parallax | animate_still | reverse_vlm_generate | separate_audio_stems | inspect_ocr_tokens | program_weight_space</td><td>✓</td><td>Analysis action to execute</td></tr>
+              <tr><td><code>action</code></td><td>enum: status | abort | list_capabilities | analyze_javascript | analyze_artifact | get_evidence | scan_github | inspect_model | infer_layer_roles | trace_layer_execution | reconstruct_training_samples | extract_model_layer | analyze_model_layer | quantize_layer | assemble_moe | run_reasoning_model | run_yolo_nn | run_scene_augmentation | run_depth_parallax | animate_still | reverse_vlm_generate | separate_audio_stems | inspect_ocr_tokens | program_weight_space | animate_concept</td><td>✓</td><td>Analysis action to execute</td></tr>
               <tr><td><code>target</code></td><td>string</td><td>for analyze / get / scan_github / model actions</td><td>Target file path, model artifact (.gguf, .pt, .onnx), evidence ID (ev-*), or GitHub repo ("owner/repo")</td></tr>
               <tr><td><code>authorization</code></td><td>enum: ctf | lab | consent</td><td>for analyze / target list / scan_github / model actions</td><td>Mandatory security authorization framing</td></tr>
               <tr><td><code>sessionId</code></td><td>string</td><td></td><td>Session identifier for async polling and status retrieval</td></tr>

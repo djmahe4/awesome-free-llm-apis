@@ -14,6 +14,8 @@ export interface ModelMetadata {
 export const MODEL_METADATA: Record<string, ModelMetadata> = {
     // Frontier Reasoning
     'deepseek-ai/DeepSeek-R1': { capability: 1.0, contextWindow: 64000, isReasoning: true },
+    'zai-org/GLM-5.3': { capability: 0.93, contextWindow: 1000000, isReasoning: true },
+    'Qwen/Qwen3.8-Flash': { capability: 0.92, contextWindow: 1000000, isReasoning: true, isCoder: true },
     'liquid/lfm2.5-1.2b-thinking:free': { capability: 0.88, contextWindow: 32000, isReasoning: true },
     'microsoft/phi-4': { capability: 0.86, contextWindow: 128000, isReasoning: true },
     'empero-ai/Qwythos-9B-Claude-Mythos-5-1M': { capability: 0.95, contextWindow: 128000 },

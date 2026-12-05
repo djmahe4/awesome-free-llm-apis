@@ -78,31 +78,7 @@ Stored in long-term memory under `pdf:index:<pdf_filename_slug>`:
 
 ## 🦾 Agentic Memory-State Patterns
 
-### Session-Based Task Queues
-Track multi-turn objectives without polluting the system prompt:
-```json
-{
-  "key": "session/tasks",
-  "value": {
-    "nowQueue": ["Implement Granular Extractor (DONE)", "Uplift References (In-Progress)"],
-    "improveQueue": ["Add performance metrics to logs", "Refactor regex to be more robust"]
-  }
-}
-```
-
-### Structured Skill Harvesting (`store_workspace_skill`)
-Instead of raw strings, capture the full context of a completed feature or research block. This is the preferred way to persist high-fidelity knowledge.
-
-```json
-{
-  "name": "auth-refactor",
-  "description": "JWT to session migration findings",
-  "what": ["Implemented Redis session store", "Disabled JWT middleware"],
-  "why": "JWT was causing overhead in high-traffic scenarios.",
-  "files": ["src/middleware/auth.ts"],
-  "workspace_root": "/project/root"
-}
-```
+See [manage_memory.md](manage_memory.md) for session task queues, wiki/ADR management, and [bundles/store_workspace_skill/SKILL.md](../bundles/store_workspace_skill/SKILL.md) for structured skill harvesting.
 
 ## 💾 Durable Usage & Health State Persistence (`PersistenceManager`)
 
