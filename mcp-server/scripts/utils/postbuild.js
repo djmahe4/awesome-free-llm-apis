@@ -3,8 +3,9 @@
  * @description Handles post-build cleanup, script synchronization, and directory preparation for the production distribution.
  * Usage: node scripts/utils/postbuild.js
  */
-import fs, { mkdirSync, copyFileSync, existsSync } from 'node:fs';
+import fs, { mkdirSync, copyFileSync, existsSync, cpSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
 import { torchInstallPlan, opencvInstallPlan } from './optional-deps.js';
@@ -166,4 +167,48 @@ try {
   }
 } catch (err) {
   console.warn('Warning: Cyber tools index sync skipped. Details:', err.message);
+}
+
+// Step 5: Sync root skill + independent tool bundles into detected agent skill directories
+try {
+  const home = homedir();
+  const repoRoot = resolve(root, '..');
+  const candidateSkillRoots = [
+    resolve(home, '.gemini', 'config', 'skills'),
+    resolve(home, '.gemini', 'antigravity', 'skills'),
+    resolve(home, '.config', 'opencode', 'skills'),
+    resolve(home, '.claude', 'skills'),
+    resolve(home, '.codex', 'skills'),
+    resolve(repoRoot, '.agent', 'skills'),
+    resolve(repoRoot, '.agents', 'skills'),
+    resolve(repoRoot, '.claude', 'skills'),
+    resolve(repoRoot, '.cursor', 'skills'),
+  ].filter(dir => existsSync(dir));
+
+  const skillSrc = resolve(root, 'docs', 'skill');
+  const bundlesSrc = resolve(skillSrc, 'bundles');
+
+  if (candidateSkillRoots.length > 0 && existsSync(skillSrc)) {
+    const bundleDirs = existsSync(bundlesSrc)
+      ? readdirSync(bundlesSrc, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name)
+      : [];
+
+    for (const targetRoot of candidateSkillRoots) {
+      const mainDest = resolve(targetRoot, 'free-llms');
+      mkdirSync(mainDest, { recursive: true });
+      if (existsSync(resolve(skillSrc, 'SKILL.md'))) {
+        copyFileSync(resolve(skillSrc, 'SKILL.md'), resolve(mainDest, 'SKILL.md'));
+      }
+      if (existsSync(resolve(skillSrc, 'references'))) {
+        cpSync(resolve(skillSrc, 'references'), resolve(mainDest, 'references'), { recursive: true, force: true });
+      }
+
+      for (const bundle of bundleDirs) {
+        cpSync(resolve(bundlesSrc, bundle), resolve(targetRoot, bundle), { recursive: true, force: true });
+      }
+    }
+    console.log(`Synced free-llms skill + ${bundleDirs.length} bundle(s) to ${candidateSkillRoots.length} detected agent skill dir(s).`);
+  }
+} catch (err) {
+  console.warn('Warning: Agent skill sync skipped. Details:', err.message);
 }

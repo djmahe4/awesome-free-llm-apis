@@ -21,24 +21,24 @@ Discipline for orchestrating multiple free LLM providers via the `@mcp:free-llm-
 
 | Tool / Capability | Bundle SKILL.md |
 |---|---|
-| use_free_llm — LLM routing | [bundles/use_free_llm/SKILL.md](bundles/use_free_llm/SKILL.md) |
-| manage_memory — memory + wiki + ADR | [bundles/manage_memory/SKILL.md](bundles/manage_memory/SKILL.md) |
-| coding_agents — multi-file code agents | [bundles/coding_agents/SKILL.md](bundles/coding_agents/SKILL.md) |
-| browser_tool — live Chrome session | [bundles/browser_tool/SKILL.md](bundles/browser_tool/SKILL.md) |
-| reverse_tool — RE/forensics engine | [bundles/reverse_tool/SKILL.md](bundles/reverse_tool/SKILL.md) |
-| cyber_tool — security coach + registry | [bundles/cyber_tool/SKILL.md](bundles/cyber_tool/SKILL.md) |
-| quantum_tool — multi-perspective reasoning | [bundles/quantum_tool/SKILL.md](bundles/quantum_tool/SKILL.md) |
-| movie_tool — media timeline engine | [bundles/movie_tool/SKILL.md](bundles/movie_tool/SKILL.md) |
-| agent_harness — multi-agent harness | [bundles/agent_harness/SKILL.md](bundles/agent_harness/SKILL.md) |
-| execute_skill — run a local/Hermes skill | [bundles/execute_skill/SKILL.md](bundles/execute_skill/SKILL.md) |
-| store_workspace_skill — save skill knowledge | [bundles/store_workspace_skill/SKILL.md](bundles/store_workspace_skill/SKILL.md) |
-| index_workspace — semantic file index | [bundles/index_workspace/SKILL.md](bundles/index_workspace/SKILL.md) |
-| get_token_stats — quota audit | [bundles/get_token_stats/SKILL.md](bundles/get_token_stats/SKILL.md) |
-| validate_provider — connectivity test | [bundles/validate_provider/SKILL.md](bundles/validate_provider/SKILL.md) |
-| local_llm_patch — local Ollama patch (deprecated) | [bundles/local_llm_patch/SKILL.md](bundles/local_llm_patch/SKILL.md) |
-| load_skill_prompt — dynamic skill loader | [bundles/load_skill_prompt/SKILL.md](bundles/load_skill_prompt/SKILL.md) |
-| vision_tool — image analysis | [bundles/vision_tool/SKILL.md](bundles/vision_tool/SKILL.md) |
-| code_mode — sandboxed code exec | [bundles/code_mode/SKILL.md](bundles/code_mode/SKILL.md) |
+| use_free_llm — LLM routing | skill `use_free_llm` |
+| manage_memory — memory + wiki + ADR | skill `manage_memory` |
+| coding_agents — multi-file code agents | skill `coding_agents` |
+| browser_tool — live Chrome session | skill `browser_tool` |
+| reverse_tool — RE/forensics engine | skill `reverse_tool` |
+| cyber_tool — security coach + registry | skill `cyber_tool` |
+| quantum_tool — multi-perspective reasoning | skill `quantum_tool` |
+| movie_tool — media timeline engine | skill `movie_tool` |
+| agent_harness — multi-agent harness | skill `agent_harness` |
+| execute_skill — run a local/Hermes skill | skill `execute_skill` |
+| store_workspace_skill — save skill knowledge | skill `store_workspace_skill` |
+| index_workspace — semantic file index | skill `index_workspace` |
+| get_token_stats — quota audit | skill `get_token_stats` |
+| validate_provider — connectivity test | skill `validate_provider` |
+| local_llm_patch — local Ollama patch (deprecated) | skill `local_llm_patch` |
+| load_skill_prompt — dynamic skill loader | skill `load_skill_prompt` |
+| vision_tool — image analysis | skill `vision_tool` |
+| code_mode — sandboxed code exec | skill `code_mode` |
 | coach_tool — structured learning coach | one-liner; see diagnostics below |
 | list_models / listAvailableFreeModels — model catalog | one-liner; see diagnostics below |
 
@@ -47,11 +47,6 @@ Discipline for orchestrating multiple free LLM providers via the `@mcp:free-llm-
 | Topic | Reference |
 |---|---|
 | Pipeline architecture | [references/architecture.md](references/architecture.md) |
-| Compression + Ebbinghaus | [references/compression.md](references/compression.md) |
-| Log compaction | [references/log-compaction.md](references/log-compaction.md) |
-| CAS checkpointing | [references/cas-checkpointing.md](references/cas-checkpointing.md) |
-| Grounding eval | [references/grounding-eval.md](references/grounding-eval.md) |
-| Hermes skill loader | [references/hermes.md](references/hermes.md) |
 | Doc maintainer | [references/doc-maintainer.md](references/doc-maintainer.md) |
 | Memory usage guide | [references/memory-usage.md](references/memory-usage.md) |
 | Skill & sandbox logic | [references/code-mode-logic.md](references/code-mode-logic.md) |

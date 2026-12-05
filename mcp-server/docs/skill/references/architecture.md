@@ -125,4 +125,4 @@ mcp-server/src/
 
 - `formatCompactDriftPill` emits a ≤300-character markdown alert when docs or skills drift, prompting `manage_memory action:"audit_documentation"` or `"resolve_workspace_lock"`.
 
-See also: [compression.md](compression.md), [log-compaction.md](log-compaction.md), [cas-checkpointing.md](cas-checkpointing.md), [grounding-eval.md](grounding-eval.md), [hermes.md](hermes.md).
+See also: `docs/architecture/` (`compression.md`, `log-compaction.md`, `cas-checkpointing.md`, `grounding-eval.md`, `hermes.md`, `agent-harness/`).
