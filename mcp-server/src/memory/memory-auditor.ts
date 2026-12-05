@@ -611,7 +611,6 @@ Reply with ONLY a JSON object:
     // Offline file-change watcher & comment-to-doc suggestions (zero LLM)
     try {
       const watcher = DocChangeWatcher.getInstance();
-      watcher.startWatching(workspace_root);
       const watchSuggestions = await watcher.scanAndMapChanges(workspace_root);
       if (watchSuggestions.length > 0) {
         report.docWatchSuggestions = watchSuggestions;

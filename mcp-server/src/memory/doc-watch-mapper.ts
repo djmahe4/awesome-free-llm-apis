@@ -294,7 +294,8 @@ export class DocChangeWatcher {
           matchedSignals.push(`schema:${relSrc}`);
         }
 
-        if (doc.content.includes(relSrc) || (baseName.length >= 5 && new RegExp(`\\b${baseName}\\b`, 'i').test(doc.content))) {
+        const escBase = baseName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        if (doc.content.includes(relSrc) || (baseName.length >= 5 && new RegExp(`\\b${escBase}\\b`, 'i').test(doc.content))) {
           matchReason = matchReason ?? 'symbol_or_path_mention';
           matchedSignals.push(baseName);
         }
