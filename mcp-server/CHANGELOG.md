@@ -4,6 +4,10 @@
 
 ### 🚀 Highlights
 
+- **Workspace Lock, Skill-Writer & Doc Audit Pipeline** (PR #179, #180):
+  - Added `WorkspaceLockManager`, `resolve_workspace_lock`, `DocsSchemaManager` (`docs-schema.yaml`), deterministic `matchSkillWriterRules`, Mermaid diagram classifier, safe practices promotion, and `decompose_task` in `manage_memory`.
+  - Enforced documentation maintenance policies in `AGENTS.md` template and `initWorkspace`.
+- **`coding_agents` & Provider Fixes** (PR #181): Subproject discovery, target directive propagation, `workspaceRoot` normalization, and upstream `data.json` syncs.
 - **Runcrate Provider & Model Router Sync**: Added Runcrate provider (`src/providers/runcrate.ts`, `RUNCRATE_API_KEY`) with active models (`deepseek-ai/DeepSeek-V4.1-Flash`, `zai-org/GLM-5.3-Flash`, `zai-org/GLM-5.3`, `Qwen/Qwen3.8-Flash`) and documented GitHub sign-in requirement for cardless free tier.
 - **Per-Tool Skill Bundles & Postbuild Sync**:
   - Split monolithic `docs/skill/SKILL.md` into 18 independent per-tool bundles under `docs/skill/bundles/<tool>/SKILL.md` while keeping `SKILL.md` as a lean index with `--- 5. REASONING / PLANNING PROVIDERS ---` diagnostics.
