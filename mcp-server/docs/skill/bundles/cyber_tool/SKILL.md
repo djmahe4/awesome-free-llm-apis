@@ -33,8 +33,8 @@ Manages dynamic security binary URL resolution and CTF decision-graph nodes in w
 
 | Task / Capability | Reference Path |
 |---|---|
-| Full action reference & examples | [references/cyber_tool.md](../../references/cyber_tool.md) |
-| Keyword steering for cyber coaching | [bundles/use_free_llm/SKILL.md](../use_free_llm/SKILL.md) |
+| Full action reference & examples | `references/cyber_tool.md` (via `skill 'free-llms'`) |
+| Keyword steering for cyber coaching | `skill 'use_free_llm'` |
 
 ## Limitations
 

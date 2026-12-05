@@ -33,7 +33,7 @@ description: Vibe Movie Engine — multi-lane media timeline, asset generation (
 
 | Task / Capability | Reference Path |
 |---|---|
-| Full action reference & schemas | [references/movie_tool.md](../../references/movie_tool.md) |
+| Full action reference & schemas | `references/movie_tool.md` (via `skill 'free-llms'`) |
 
 ## Limitations
 

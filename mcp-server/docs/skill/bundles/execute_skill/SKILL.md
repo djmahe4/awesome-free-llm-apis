@@ -32,9 +32,9 @@ description: Run a prompt using a local or Hermes skill's instructions — auto-
 
 | Task / Capability | Reference Path |
 |---|---|
-| Full action reference | [references/execute_skill.md](../../references/execute_skill.md) |
-| QuickJS sandbox internals | [subsystems/sandbox.md](../../subsystems/sandbox.md) |
-| Hermes skill loader | [subsystems/hermes.md](../../subsystems/hermes.md) |
+| Full action reference | `references/execute_skill.md` (via `skill 'free-llms'`) |
+| QuickJS sandbox internals | `docs/architecture/sandbox.md` |
+| Hermes skill loader | `docs/architecture/hermes.md` |
 
 ## Limitations
 

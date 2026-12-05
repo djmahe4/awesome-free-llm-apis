@@ -30,7 +30,7 @@ Sends a minimal live test request to the provider and reports status + latency. 
 
 | Task / Capability | Reference Path |
 |---|---|
-| Full action reference | [references/validate_provider.md](../../references/validate_provider.md) |
+| Full action reference | `references/validate_provider.md` (via `skill 'free-llms'`) |
 
 ## Limitations
 

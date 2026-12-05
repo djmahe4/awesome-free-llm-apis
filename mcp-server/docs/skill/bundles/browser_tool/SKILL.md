@@ -21,7 +21,7 @@ description: Owns a real live chrome-devtools-mcp browser session per sessionId 
 - `action` (required): One of the actions above.
 - `url` (required for `navigate`/`scrape`; optional elsewhere): Target website URL.
 - `sessionId` (optional): Reuses a live pooled browser session + checkpoint across calls.
-- `params` (optional): Action-specific object — see [browser_tool.md](../../references/browser_tool.md) for the per-action schema.
+- `params` (optional): Action-specific object — see `references/browser_tool.md` (via `skill 'free-llms'`) for the per-action schema.
 - `userInstructions` (optional): Prompt/instructions for extraction actions.
 - `outputDir` (optional): Directory for exported datasets/checkpoints/network dumps.
 - `strict` (optional, default `true`): Extraction failures return `data: null` + errors instead of a best-effort guess.
@@ -34,8 +34,8 @@ description: Owns a real live chrome-devtools-mcp browser session per sessionId 
 
 | Task / Capability | Reference Path |
 |---|---|
-| Per-action schemas & extraction examples | [references/browser_tool.md](../../references/browser_tool.md) |
-| Architecture & routing context | [references/architecture.md](../../references/architecture.md) |
+| Per-action schemas & extraction examples | `references/browser_tool.md` (via `skill 'free-llms'`) |
+| Architecture & routing context | `references/architecture.md` (via `skill 'free-llms'`) |
 
 ## Limitations
 

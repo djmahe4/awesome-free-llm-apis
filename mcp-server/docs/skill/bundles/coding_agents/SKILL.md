@@ -41,8 +41,8 @@ description: Autonomous multi-file refactoring and feature implementation engine
 
 | Task / Capability | Reference Path |
 |---|---|
-| Full parameter & repair-loop reference | [references/coding_agents.md](../../references/coding_agents.md) |
-| Skill creation for `execute_skill` | [references/code-mode-logic.md](../../references/code-mode-logic.md) |
+| Full parameter & repair-loop reference | `references/coding_agents.md` (via `skill 'free-llms'`) |
+| Skill creation for `execute_skill` | `references/code-mode-logic.md` (via `skill 'free-llms'`) |
 
 ## Limitations
 

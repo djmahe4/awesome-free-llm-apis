@@ -42,8 +42,8 @@ pip install numpy pillow opencv-python torch torchvision torchaudio pymupdf
 
 | Task / Capability | Reference Path |
 |---|---|
-| Full action list & evidence schema | [references/reverse_tool.md](../../references/reverse_tool.md) |
-| Model-layer forensics source map | [subsystems/model-router.md](../../subsystems/model-router.md) |
+| Full action list & evidence schema | `references/reverse_tool.md` (via `skill 'free-llms'`) |
+| Model-layer forensics source map | `docs/architecture/model-router.md` |
 
 ## Limitations
 

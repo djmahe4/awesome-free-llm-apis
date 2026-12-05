@@ -435,6 +435,21 @@ export class MemoryAuditor {
             payload: { filePath: relPath },
           });
         }
+        // Check that local relative .md links inside SKILL.md actually exist on disk
+        const skillDir = path.dirname(fullPath);
+        const relMdLinks = Array.from(content.matchAll(/\[[^\]]*\]\(([^)#]+\.md)\)/gi)).map(m => m[1].trim());
+        for (const href of relMdLinks) {
+          if (/^https?:\/\//i.test(href)) continue;
+          try {
+            await fs.access(path.resolve(skillDir, href));
+          } catch {
+            report.suggestedActions.push({
+              action: 'update_skill',
+              reason: `[skill-writer] ${relPath}: Broken reference link "${href}" (file not found on disk).`,
+              payload: { filePath: relPath, brokenRef: href },
+            });
+          }
+        }
       }
 
       // 2. Validate wiki [[Symbol]] or `code` references against DiskSymbolDb

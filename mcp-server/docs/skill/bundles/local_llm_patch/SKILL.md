@@ -29,8 +29,8 @@ Ranks installed local coding models, enriches the request with workspace context
 
 | Task / Capability | Reference Path |
 |---|---|
-| Full action reference | [references/local_llm_patch.md](../../references/local_llm_patch.md) |
-| Successor tool | [references/coding_agents.md](../../references/coding_agents.md) |
+| Full action reference | `references/local_llm_patch.md` (via `skill 'free-llms'`) |
+| Successor tool | `references/coding_agents.md` (via `skill 'free-llms'`) |
 
 ## Limitations
 

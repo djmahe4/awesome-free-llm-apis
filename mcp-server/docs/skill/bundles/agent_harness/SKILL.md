@@ -38,12 +38,16 @@ description: Multi-agent declarative harness — deploy/resume/reorchestrate res
 
 ## Reference
 
-| Task / Capability | Reference Path |
-|---|---|
-| Tool overview & schemas | [references/agent_harness.md](../../references/agent_harness.md) |
-| Runner, store, handoff, monitor | [subsystems/harness-runner.md](../../subsystems/harness-runner.md) |
-| Reasoning strategies, Laya bridge, thought DAG | [subsystems/harness-reasoning.md](../../subsystems/harness-reasoning.md) |
-| Policy: lane cycles, workspace root checks | [subsystems/harness-policy.md](../../subsystems/harness-policy.md) |
+- Full tool schemas: see `skill 'free-llms'` (`references/agent_harness.md`).
+- Internal runner, reasoning, and policy architecture: see repo `docs/architecture/agent-harness/` (`runner.md`, `reasoning.md`, `policy.md`).
+
+## Dashboard HTTP Endpoint (RT Testing)
+
+```bash
+curl -s -X POST http://localhost:3000/api/tool \
+  -H "Content-Type: application/json" \
+  -d '{"name":"agent_harness","args":{"action":"runs"}}'
+```
 
 ## Limitations
 

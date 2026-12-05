@@ -32,7 +32,7 @@ description: Discover and load dynamic agent skills — search the index, load b
 
 | Task / Capability | Reference Path |
 |---|---|
-| Full action reference | [references/load_skill_prompt.md](../../references/load_skill_prompt.md) |
+| Full action reference | `references/load_skill_prompt.md` (via `skill 'free-llms'`) |
 
 ## Limitations
 

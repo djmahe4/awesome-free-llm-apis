@@ -22,7 +22,7 @@ description: Code-mode execution surface — structured JSON I/O with agent-faci
 
 | Task / Capability | Reference Path |
 |---|---|
-| Code-mode logic & contracts | [references/code-mode-logic.md](../../references/code-mode-logic.md) |
+| Code-mode logic & contracts | `references/code-mode-logic.md` (via `skill 'free-llms'`) |
 
 ## Limitations
 

@@ -32,7 +32,7 @@ Writes a structured SKILL.md (frontmatter + what/why/files/example/scripts) unde
 
 | Task / Capability | Reference Path |
 |---|---|
-| Full action reference | [references/store_workspace_skill.md](../../references/store_workspace_skill.md) |
+| Full action reference | `references/store_workspace_skill.md` (via `skill 'free-llms'`) |
 
 ## Limitations
 

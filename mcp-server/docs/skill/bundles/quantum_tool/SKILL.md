@@ -31,7 +31,7 @@ Returns `executionMetrics` (latencies), `tokenEfficiencyMatrix` (compression sta
 
 | Task / Capability | Reference Path |
 |---|---|
-| Full action reference & schemas | [references/quantum_tool.md](../../references/quantum_tool.md) |
+| Full action reference & schemas | `references/quantum_tool.md` (via `skill 'free-llms'`) |
 
 ## Limitations
 

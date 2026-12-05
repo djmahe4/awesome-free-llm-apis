@@ -117,9 +117,9 @@ A `string[]` field on `use_free_llm` and `load_skill_prompt`. It is the primary 
 
 | Task / Capability | Reference Path |
 |---|---|
-| Full parameter & streaming reference | [references/use_free_llm.md](../../references/use_free_llm.md) |
-| System architecture & grounding | [references/architecture.md](../../references/architecture.md) |
-| Prompt steering deep dive | [references/code-mode-logic.md](../../references/code-mode-logic.md) |
+| Full parameter & streaming reference | `references/use_free_llm.md` (via `skill 'free-llms'`) |
+| System architecture & grounding | `references/architecture.md` (via `skill 'free-llms'`) |
+| Prompt steering deep dive | `references/code-mode-logic.md` (via `skill 'free-llms'`) |
 
 ## Limitations
 

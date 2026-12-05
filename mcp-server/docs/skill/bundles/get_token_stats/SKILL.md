@@ -30,7 +30,7 @@ Reads live counters from the provider registry (reset on server restart). Same u
 
 | Task / Capability | Reference Path |
 |---|---|
-| Full action reference | [references/get_token_stats.md](../../references/get_token_stats.md) |
+| Full action reference | `references/get_token_stats.md` (via `skill 'free-llms'`) |
 
 ## Limitations
 

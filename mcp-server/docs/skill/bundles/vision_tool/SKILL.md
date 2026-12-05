@@ -32,7 +32,7 @@ description: Analyze local images or selected PDF pages with a vision-capable mo
 
 | Task / Capability | Reference Path |
 |---|---|
-| Full action reference | [references/vision_tool.md](../../references/vision_tool.md) |
+| Full action reference | `references/vision_tool.md` (via `skill 'free-llms'`) |
 
 ## Limitations
 

@@ -26,7 +26,7 @@ description: Proactively index workspace files for semantic search — increment
 
 | Task / Capability | Reference Path |
 |---|---|
-| Full action reference | [references/index_workspace.md](../../references/index_workspace.md) |
+| Full action reference | `references/index_workspace.md` (via `skill 'free-llms'`) |
 
 ## Limitations
 
