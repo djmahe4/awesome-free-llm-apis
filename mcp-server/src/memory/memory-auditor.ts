@@ -435,9 +435,9 @@ export class MemoryAuditor {
             payload: { filePath: relPath },
           });
         }
-        // Check that local relative .md links inside SKILL.md actually exist on disk
+        // Check that local relative .md links inside SKILL.md actually exist on disk (strip #anchor before fs.access)
         const skillDir = path.dirname(fullPath);
-        const relMdLinks = Array.from(content.matchAll(/\[[^\]]*\]\(([^)#]+\.md)\)/gi)).map(m => m[1].trim());
+        const relMdLinks = Array.from(content.matchAll(/\[[^\]]*\]\(([^)#]+\.md)(?:#[^)]*)?\)/gi)).map(m => m[1].trim());
         for (const href of relMdLinks) {
           if (/^https?:\/\//i.test(href)) continue;
           try {
@@ -843,7 +843,7 @@ export function matchSkillWriterRules(
     new Set(
       Array.from(skillContent.matchAll(/\[[^\]]*\]\(([^)]+)\)/g))
         .map(m => m[1].trim())
-        .filter(href => /^\.\.[/\\]/.test(href) || /(?:^|[/\\])bundles[/\\]/i.test(href))
+        .filter(href => /^\.\.[/\\]/.test(href) || /^(?:\.\.?[/\\])?bundles[/\\][^/\\]+[/\\]SKILL\.md/i.test(href))
     )
   );
   if (externalRefs.length > 0) {
@@ -866,6 +866,7 @@ export function matchSkillWriterRules(
   const unlinkedMentions = knownBundles.filter(s => {
     if (s === ownName) return false;
     const mentioned = new RegExp(`\\b${s}\\b`, 'i').test(skillContent);
+    // Require explicit skill '<name>' or slash-command /<name> so bare tool mentions are flagged
     const linked = new RegExp(`(?:skill\\s+['"\`]${s}['"\`]|/${s}\\b)`, 'i').test(skillContent);
     return mentioned && !linked;
   });

@@ -203,6 +203,7 @@ try {
         cpSync(resolve(skillSrc, 'references'), resolve(mainDest, 'references'), { recursive: true, force: true });
       }
 
+      // Each bundle is installed as an independent top-level skill alongside free-llms/
       for (const bundle of bundleDirs) {
         cpSync(resolve(bundlesSrc, bundle), resolve(targetRoot, bundle), { recursive: true, force: true });
       }
