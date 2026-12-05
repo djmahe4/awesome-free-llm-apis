@@ -86,3 +86,21 @@ export interface Provider {
   recordFailure(status: number): void;
   getUsageStats(): { requestCountMinute: number; requestCountDay: number };
 }
+
+export interface VoiceChatRequest {
+  question: string;
+  model?: string;           // defaults to 'gemini-live-2.5-flash-preview'
+  systemInstruction?: string;
+  listenSeconds?: number;   // defaults to 25
+  voice?: string;           // defaults to 'en-default'
+  resumeHandle?: string;
+  signal?: AbortSignal;
+}
+
+export interface VoiceChatResult {
+  question: string;
+  userTranscript: string;
+  modelTranscript: string;
+  interrupted: boolean;
+  resumeHandle?: string;
+}
