@@ -141,11 +141,11 @@ async def run_live_voice(input_data: dict) -> None:
     if not api_key:
         raise ValueError("GEMINI_API_KEY not found in environment")
 
-    model_id      = input_data.get("model", "gemini-live-2.5-flash-preview")
+    model_id      = input_data.get("model", "gemini-3.8-live")
     question      = input_data.get("question", "")
     system_instr  = input_data.get("system_instruction", "")
     listen_secs   = int(input_data.get("listen_seconds", 25))
-    voice         = input_data.get("voice", "en-default")
+    voice         = input_data.get("voice", "Kore")
     resume_handle = input_data.get("resume_handle")
     audio_file    = input_data.get("audio_file")
 

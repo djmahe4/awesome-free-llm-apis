@@ -244,11 +244,11 @@ export class GeminiProvider extends BaseProvider {
     const raw = await this.runPythonClient(
       {
         mode: 'live_voice',
-        model: request.model || 'gemini-live-2.5-flash-preview',
+        model: request.model || 'gemini-3.8-live',
         system_instruction: request.systemInstruction ?? '',
         question: request.question,
         listen_seconds: listenSeconds,
-        voice: request.voice ?? 'en-default',
+        voice: request.voice ?? 'Kore',
         resume_handle: request.resumeHandle,
       },
       timeoutMs,

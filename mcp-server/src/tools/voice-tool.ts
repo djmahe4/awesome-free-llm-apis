@@ -16,8 +16,8 @@ export const voiceTool = {
       },
       voice: {
         type: 'string',
-        default: 'en-default',
-        description: 'Gemini prebuilt voice (e.g. en-default).',
+        default: 'Kore',
+        description: 'Gemini prebuilt voice (e.g. Kore, Puck, Aoede, Charon).',
       },
       listenSeconds: {
         type: 'number',
@@ -57,7 +57,7 @@ export const voiceTool = {
   }): Promise<VoiceToolResult> {
     const {
       topic,
-      voice = 'en-default',
+      voice = 'Kore',
       listenSeconds = 25,
       offlineOnly = false,
       followupTurns = 1,
