@@ -396,15 +396,60 @@ export class MemoryAuditor {
       // Check if document discusses architecture without any diagram
       if (diagrams.length === 0 && /(architecture|lifecycle|workflow|routing|pipeline)/i.test(content)) {
         const intent = classifyDiagramIntent(content);
+        const headings = Array.from(content.matchAll(/^##+\s+([^\n]+)/gm))
+          .map(m => m[1].replace(/[^A-Za-z0-9 _-]/g, '').trim())
+          .filter(Boolean)
+          .slice(0, 5);
+        const nodes = headings.length >= 2 ? headings : ['Input', path.basename(relPath, '.md'), 'Output'];
+        const rawMermaid = intent.keyword === 'sequenceDiagram'
+          ? `sequenceDiagram\n${nodes.slice(0, -1).map((n, idx) => `    ${n.replace(/\s+/g, '_')} ->> ${nodes[idx + 1].replace(/\s+/g, '_')}: step ${idx + 1}`).join('\n')}`
+          : `flowchart TD\n${nodes.slice(0, -1).map((n, idx) => `    N${idx}["${n}"] --> N${idx + 1}["${nodes[idx + 1]}"]`).join('\n')}`;
+        const generatedDiagram = `\`\`\`mermaid\n${sanitizeMermaidCode(rawMermaid)}\n\`\`\``;
         report.docDrift.missingArchitectureDocs.push({
           module: relPath,
           suggestedDiagram: `${intent.name} (${intent.keyword})`,
-        });
+          generatedDiagram,
+        } as any);
         report.suggestedActions.push({
           action: 'wiki_write',
           reason: `Add ${intent.name} (${intent.keyword}) to ${relPath}`,
-          payload: { filePath: relPath, keyword: intent.keyword },
+          payload: { filePath: relPath, keyword: intent.keyword, generatedDiagram },
         });
+      }
+
+      // 1b. Run deterministic skill-writer rules on SKILL.md files
+      if (path.basename(relPath).toUpperCase() === 'SKILL.MD') {
+        let knownSkillBundles: string[] = [];
+        try {
+          const bundlesDir = path.join(workspace_root, 'docs', 'skill', 'bundles');
+          const entries = await fs.readdir(bundlesDir, { withFileTypes: true });
+          knownSkillBundles = entries.filter(e => e.isDirectory()).map(e => e.name);
+        } catch {
+          // No bundles directory in workspace
+        }
+        const skillCheck = matchSkillWriterRules(content, [], { knownSkillBundles });
+        for (const suggestion of skillCheck.driftSuggestions) {
+          report.suggestedActions.push({
+            action: 'update_skill',
+            reason: `[skill-writer] ${relPath}: ${suggestion}`,
+            payload: { filePath: relPath },
+          });
+        }
+        // Check that local relative .md links inside SKILL.md actually exist on disk (strip #anchor before fs.access)
+        const skillDir = path.dirname(fullPath);
+        const relMdLinks = Array.from(content.matchAll(/\[[^\]]*\]\(([^)#]+\.md)(?:#[^)]*)?\)/gi)).map(m => m[1].trim());
+        for (const href of relMdLinks) {
+          if (/^https?:\/\//i.test(href)) continue;
+          try {
+            await fs.access(path.resolve(skillDir, href));
+          } catch {
+            report.suggestedActions.push({
+              action: 'update_skill',
+              reason: `[skill-writer] ${relPath}: Broken reference link "${href}" (file not found on disk).`,
+              payload: { filePath: relPath, brokenRef: href },
+            });
+          }
+        }
       }
 
       // 2. Validate wiki [[Symbol]] or `code` references against DiskSymbolDb
@@ -687,6 +732,7 @@ export interface SkillWriterRuleMatch {
   unstructuredReferenceDump?: boolean;
   referencedFiles?: string[];
   unreferencedFiles?: string[];
+  externalRefs?: string[];
   tokenOptimization?: TokenOptimizationReport;
 }
 
@@ -699,7 +745,7 @@ export interface SkillWriterRuleMatch {
 export function matchSkillWriterRules(
   skillContent: string,
   availableTools: string[] = [],
-  options?: { maxLines?: number; knownReferenceFiles?: string[] }
+  options?: { maxLines?: number; knownReferenceFiles?: string[]; knownSkillBundles?: string[] }
 ): SkillWriterRuleMatch {
   const missingSections: string[] = [];
   const missingKeywords: string[] = [];
@@ -792,6 +838,44 @@ export function matchSkillWriterRules(
     }
   }
 
+  // 5b. Flag relative links escaping SKILL.md directory (../ or ..\) or linking into sibling bundles/
+  const externalRefs = Array.from(
+    new Set(
+      Array.from(skillContent.matchAll(/\[[^\]]*\]\(([^)]+)\)/g))
+        .map(m => m[1].trim())
+        .filter(href => /^\.\.[/\\]/.test(href) || /^(?:\.\.?[/\\])?bundles[/\\][^/\\]+[/\\]SKILL\.md/i.test(href))
+    )
+  );
+  if (externalRefs.length > 0) {
+    driftSuggestions.push(
+      `Found ${externalRefs.length} non-portable reference(s) (${externalRefs.slice(0, 3).join(', ')}). Keep bundle references self-contained under references/ and reference sibling skills by name (e.g. skill '<name>').`
+    );
+  }
+
+  // 5c. Suggest dashboard HTTP tool-call endpoint reference for RT testing (for MCP tool skills)
+  const knownBundles = (options?.knownSkillBundles ?? []).map(t => t.toLowerCase());
+  const ownNameMatch = skillContent.match(/^name:\s*([A-Za-z0-9_-]+)/m);
+  const ownName = ownNameMatch ? ownNameMatch[1].toLowerCase() : '';
+  if (knownBundles.includes(ownName) && !/\/api\/tool(?:-docs)?|localhost:\d+|npm run dashboard/i.test(skillContent)) {
+    driftSuggestions.push(
+      'Missing dashboard HTTP tool-call reference (POST /api/tool or GET /api/tool-docs/:name). Include an endpoint example for real-time testing.'
+    );
+  }
+
+  // 5d. Detect cross-skill mentions without skill-name cross-reference
+  const unlinkedMentions = knownBundles.filter(s => {
+    if (s === ownName) return false;
+    const mentioned = new RegExp(`\\b${s}\\b`, 'i').test(skillContent);
+    // Require explicit skill '<name>' or slash-command /<name> so bare tool mentions are flagged
+    const linked = new RegExp(`(?:skill\\s+['"\`]${s}['"\`]|/${s}\\b)`, 'i').test(skillContent);
+    return mentioned && !linked;
+  });
+  if (unlinkedMentions.length > 0) {
+    driftSuggestions.push(
+      `Mentions sibling skill(s) without cross-linking: ${unlinkedMentions.slice(0, 5).join(', ')}. Link or reference their skill bundles.`
+    );
+  }
+
   // 6. Token Footprint & Optimization Budgeting
   const estimatedTokens = Math.round(skillContent.length / 3.8);
   const recommendedBudgetTokens = 1200;
@@ -828,6 +912,7 @@ export function matchSkillWriterRules(
     unstructuredReferenceDump,
     referencedFiles,
     unreferencedFiles,
+    externalRefs,
     tokenOptimization,
   };
 }

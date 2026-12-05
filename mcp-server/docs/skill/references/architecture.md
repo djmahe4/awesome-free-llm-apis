@@ -92,3 +92,37 @@ mcp-server/src/
 ```
 
 **Grounding evaluation.** `npm run eval:grounding` (`scripts/smoke/ca_eval.ts`) runs the planted-hallucination fixtures with real components and no model call: a goal naming a function that does not exist, an invented target file, a wrong argument count, a cached result or wiki claim whose source has changed, a distractor-heavy workspace, human edits to `hypotheses.md`, and the dashboard per-action inputs. It writes `scripts/smoke/results/latest.json` (per-fixture result, passing checks, time) and compares it with the committed `baseline.json`: it fails when a fixture fails, disappears, or has fewer passing checks than the baseline. The gate-off-versus-on fixture also records METRIC lines (catch rate and false-block rate with the gate off and on, and what the check costs per goal); the catch rate may not fall and the false-block rate may not rise against the baseline. Each run is appended to `scripts/smoke/results/history.jsonl` (local, gitignored) so the trend can be read. The goal set is small and written by us, so the rates show regressions, not real-world accuracy. Time is reported but never gated. After adding a fixture or check on purpose, run it with `--update-baseline`. CI runs it after the tests.
+
+
+---
+
+## 5. Context Window Management
+
+- **Model Registry (`src/config/models.ts`)**: Every `ModelCapability` entry carries `contextWindow` (in tokens) to gate prompt sizing.
+- **ContextManager (`src/utils/ContextManager.ts`)**: Tracks per-workspace context-window state across turns.
+- **Workspace Context (`src/memory/workspace-context.ts`)**: `extractDynamicWorkspaceContext` builds a dynamic workspace tree snapshot for prompt injection.
+- **Progressive Compression**: `prompts.ts` applies `quantumCompressWithAnchors(ctx, keywords, 0.7)` before injecting workspace/memory context; `AgenticMiddleware` applies a 3-tier temperature cascade (`0.85` / `0.65` / `0.35`) on subtask outputs; `ContextGatherer` enforces `LOG_COMPACTION_THRESHOLD` (default `0.82`).
+
+## 6. Routing Extensions
+
+- **`IntelligentRouterMiddleware` (`src/pipeline/middlewares/IntelligentRouterMiddleware.ts`)**: Intent and persona scoring beyond keyword classification.
+- **`SubtaskDecomposer` (`src/pipeline/middlewares/SubtaskDecomposer.ts`)**: Pure goal decomposition extracted from `AgenticMiddleware`.
+- **`RunRegistry` (`src/pipeline/middlewares/RunRegistry.ts`)**: Singleton registry for in-flight agentic runs with timeout and resume support.
+- **`MediaRouterMiddleware` (`src/pipeline/middlewares/MediaRouterMiddleware.ts`)**: Routes video, audio, and music generation requests before `TextRouterMiddleware`.
+
+## 7. LLM Executor & Circuit Breaker (`src/utils/LLMExecutor.ts`)
+
+- Tracks per-provider rate limits, failure counts, and cooldowns across fallback chains.
+- Debounces and flushes `PersistentUsage` state via `PersistenceManager`.
+
+## 8. Knowledge Builder, Safe Practices & Docs Schema
+
+- **`KnowledgeRuleLoader` (`src/memory/knowledge-builder.ts`)** & **`rules-engine.ts`**: YAML-driven `ApiRule` symbol extraction (`ExtractedSymbol`).
+- **`auditAndPromoteSafePractices` (`src/memory/safe-practices.ts`)**: Promotes verified safe code patterns from audit results.
+- **`DocsSchemaManager` (`src/memory/docs-schema-manager.ts`)**: Code-to-docs schema audit (`SchemaAuditResult`), initialized via `init_workspace` / `resolve_workspace_lock`.
+
+## 9. Memory Drift Pill (`src/middleware/memory-hint.ts`, `src/memory/memory-auditor.ts`)
+
+- `formatCompactDriftPill` emits a ≤300-character markdown alert when docs or skills drift, prompting `manage_memory action:"audit_documentation"` or `"resolve_workspace_lock"`.
+
+See also: `docs/architecture/` (`compression.md`, `log-compaction.md`, `cas-checkpointing.md`, `grounding-eval.md`, `hermes.md`, `agent-harness/`).
