@@ -18,4 +18,7 @@ describe('voiceTool', () => {
   it('has resumeHandle in schema for session continuation', () => {
     expect(voiceTool.inputSchema.properties).toHaveProperty('resumeHandle');
   });
+  it('has isAudio in schema for JS mic capture', () => {
+    expect(voiceTool.inputSchema.properties).toHaveProperty('isAudio');
+  });
 });

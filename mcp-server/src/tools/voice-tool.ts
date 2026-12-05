@@ -1,7 +1,32 @@
+import { createWriteStream, unlinkSync } from 'fs';
+import { tmpdir } from 'os';
+import path from 'path';
 import { GeminiProvider } from '../providers/gemini.js';
 import type { VoiceToolResult } from './voice-tool-types.js';
 
 const provider = new GeminiProvider();
+
+/** Capture microphone audio via node-record-lpcm16 into a temporary 16 kHz WAV file. */
+async function captureMicWav(seconds: number): Promise<string> {
+  const { default: record } = await import('node-record-lpcm16');
+  const wavPath = path.join(tmpdir(), `voice-tool-${Date.now()}.wav`);
+  return new Promise((resolve, reject) => {
+    const fileStream = createWriteStream(wavPath, { encoding: 'binary' });
+    const rec = record.record({
+      sampleRate: 16000,
+      channels: 1,
+      audioType: 'wav',
+    });
+    const stream = rec.stream();
+    stream.on('error', reject);
+    fileStream.on('error', reject);
+    stream.pipe(fileStream);
+    setTimeout(() => {
+      rec.stop();
+      fileStream.end(() => resolve(wavPath));
+    }, seconds * 1000);
+  });
+}
 
 export const voiceTool = {
   name: 'voice_tool',
@@ -43,6 +68,11 @@ export const voiceTool = {
         type: 'string',
         description: 'Optional WAV file path to stream instead of live microphone (headless fallback).',
       },
+      isAudio: {
+        type: 'boolean',
+        default: false,
+        description: 'When true, capture microphone audio in Node.js (via node-record-lpcm16) and pass it to Gemini Live.',
+      },
       resumeHandle: {
         type: 'string',
         description: 'Optional session resumption handle from a previous voice_tool call to continue the same Live session.',
@@ -58,6 +88,7 @@ export const voiceTool = {
     offlineOnly?: boolean;
     followupTurns?: number;
     audioFile?: string;
+    isAudio?: boolean;
     resumeHandle?: string;
   }): Promise<VoiceToolResult> {
     const {
@@ -66,6 +97,8 @@ export const voiceTool = {
       listenSeconds = 25,
       offlineOnly = false,
       followupTurns = 1,
+      audioFile,
+      isAudio = false,
       resumeHandle,
     } = args;
 
@@ -101,26 +134,55 @@ export const voiceTool = {
     // ── Voice turns ─────────────────────────────────────────────────────────
     const qa: VoiceToolResult['qa'] = [];
     const cappedListen = Math.min(listenSeconds, 60);
+    const effectiveListen = isAudio || audioFile ? cappedListen : 0;
 
-    let turn = await provider.voiceChat({
-      question: topic,
-      systemInstruction,
-      voice,
-      listenSeconds: cappedListen,
-      resumeHandle,
-    });
+    let tempWav: string | undefined;
+    let resolvedAudioFile = audioFile;
+    if (isAudio && !resolvedAudioFile && effectiveListen > 0) {
+      tempWav = await captureMicWav(effectiveListen);
+      resolvedAudioFile = tempWav;
+    }
+
+    let turn;
+    try {
+      turn = await provider.voiceChat({
+        question: topic,
+        systemInstruction,
+        voice,
+        listenSeconds: effectiveListen,
+        audioFile: resolvedAudioFile,
+        resumeHandle,
+      });
+    } finally {
+      if (tempWav) {
+        try { unlinkSync(tempWav); } catch { /* ignore cleanup error */ }
+      }
+    }
     qa.push({ question: turn.question, userTranscript: turn.userTranscript, modelTranscript: turn.modelTranscript });
 
     let followupsUsed = 0;
     for (let i = 0; i < followupTurns; i++) {
       if (!turn.userTranscript.trim()) break;
-      turn = await provider.voiceChat({
-        question: turn.userTranscript.trim(),
-        systemInstruction,
-        voice,
-        listenSeconds: cappedListen,
-        resumeHandle: turn.resumeHandle,
-      });
+      let followupWav: string | undefined;
+      let followupAudio = audioFile;
+      if (isAudio && !followupAudio && effectiveListen > 0) {
+        followupWav = await captureMicWav(effectiveListen);
+        followupAudio = followupWav;
+      }
+      try {
+        turn = await provider.voiceChat({
+          question: turn.userTranscript.trim(),
+          systemInstruction,
+          voice,
+          listenSeconds: effectiveListen,
+          audioFile: followupAudio,
+          resumeHandle: turn.resumeHandle,
+        });
+      } finally {
+        if (followupWav) {
+          try { unlinkSync(followupWav); } catch { /* ignore cleanup error */ }
+        }
+      }
       qa.push({ question: turn.question, userTranscript: turn.userTranscript, modelTranscript: turn.modelTranscript });
       followupsUsed++;
     }

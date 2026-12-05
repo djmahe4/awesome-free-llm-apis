@@ -95,6 +95,7 @@ export interface VoiceChatRequest {
   listenSeconds?: number;   // defaults to 25
   voice?: string;           // defaults to 'en-default'
   resumeHandle?: string;
+  audioFile?: string;
   signal?: AbortSignal;
 }
 

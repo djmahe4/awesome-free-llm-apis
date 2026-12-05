@@ -250,6 +250,7 @@ export class GeminiProvider extends BaseProvider {
         listen_seconds: listenSeconds,
         voice: request.voice ?? 'Kore',
         resume_handle: request.resumeHandle,
+        audio_file: request.audioFile,
       },
       timeoutMs,
       request.signal,
