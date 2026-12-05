@@ -43,6 +43,10 @@ export const voiceTool = {
         type: 'string',
         description: 'Optional WAV file path to stream instead of live microphone (headless fallback).',
       },
+      resumeHandle: {
+        type: 'string',
+        description: 'Optional session resumption handle from a previous voice_tool call to continue the same Live session.',
+      },
     },
     required: ['topic'],
   },
@@ -54,6 +58,7 @@ export const voiceTool = {
     offlineOnly?: boolean;
     followupTurns?: number;
     audioFile?: string;
+    resumeHandle?: string;
   }): Promise<VoiceToolResult> {
     const {
       topic,
@@ -61,6 +66,7 @@ export const voiceTool = {
       listenSeconds = 25,
       offlineOnly = false,
       followupTurns = 1,
+      resumeHandle,
     } = args;
 
     // ── Research grounding ──────────────────────────────────────────────────
@@ -101,6 +107,7 @@ export const voiceTool = {
       systemInstruction,
       voice,
       listenSeconds: cappedListen,
+      resumeHandle,
     });
     qa.push({ question: turn.question, userTranscript: turn.userTranscript, modelTranscript: turn.modelTranscript });
 
@@ -125,6 +132,7 @@ export const voiceTool = {
       sources,
       qa,
       followupsUsed,
+      resumeHandle: turn.resumeHandle,
       memoryHint: researchSummary
         ? `Research on "${topic}" produced durable knowledge. Consider calling wiki_write or adr_write to persist the summary.`
         : undefined,

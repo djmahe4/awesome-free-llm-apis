@@ -8,5 +8,6 @@ export interface VoiceToolResult {
     modelTranscript: string;
   }>;
   followupsUsed: number;
+  resumeHandle?: string;
   memoryHint?: string;
 }

@@ -15,4 +15,7 @@ describe('voiceTool', () => {
   it('has audioFile in schema for WAV fallback', () => {
     expect(voiceTool.inputSchema.properties).toHaveProperty('audioFile');
   });
+  it('has resumeHandle in schema for session continuation', () => {
+    expect(voiceTool.inputSchema.properties).toHaveProperty('resumeHandle');
+  });
 });
