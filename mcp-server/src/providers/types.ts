@@ -31,6 +31,7 @@ export interface ChatRequest {
   // resolvePdfRef() indexes into the wiki fire-and-forget on every pdf:// reference,
   // independent of `agentic` and of this gate (see memory/pdf-wiki.ts).
   skipIndexing?: boolean;
+  offlineOnly?: boolean;
 }
 
 export interface ChatResponse {

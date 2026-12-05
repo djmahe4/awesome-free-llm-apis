@@ -128,10 +128,12 @@ export class GeminiProvider extends BaseProvider {
   async chat(request: ChatRequest): Promise<ChatResponse> {
     this.checkRateLimit();
 
+    const googleSearch = request.offlineOnly ? false : request.google_search;
+
     let actualModel = request.model || 'gemini-3.1-flash-lite';
 
     // If google_search is enabled, force usage of a Flash model (efficiency & cost)
-    if (request.google_search) {
+    if (googleSearch) {
       actualModel = 'gemini-3.1-flash-lite';
     }
 
@@ -181,7 +183,7 @@ export class GeminiProvider extends BaseProvider {
         stream: false,
         temperature: request.temperature,
         response_format: request.response_format,
-        google_search: request.google_search,
+        google_search: googleSearch,
       }, timeoutMs, request.signal || request.abortSignal);
     } catch (err: any) {
       const error = new Error(`Gemini Error: ${err.message}`);
