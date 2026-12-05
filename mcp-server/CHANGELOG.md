@@ -1,5 +1,25 @@
 # Changelog
 
+## v1.1.4 – Runcrate Provider, Skill Bundle Architecture, Offline Doc-Watch Mapper & Security Fixes (December 2026)
+
+### 🚀 Highlights
+
+- **Runcrate Provider & Model Router Sync**: Added Runcrate provider (`src/providers/runcrate.ts`, `RUNCRATE_API_KEY`) with active models (`deepseek-ai/DeepSeek-V4.1-Flash`, `zai-org/GLM-5.3-Flash`, `zai-org/GLM-5.3`, `Qwen/Qwen3.8-Flash`) and documented GitHub sign-in requirement for cardless free tier.
+- **Per-Tool Skill Bundles & Postbuild Sync**:
+  - Split monolithic `docs/skill/SKILL.md` into 18 independent per-tool bundles under `docs/skill/bundles/<tool>/SKILL.md` while keeping `SKILL.md` as a lean index with `--- 5. REASONING / PLANNING PROVIDERS ---` diagnostics.
+  - Updated `scripts/utils/postbuild.js` (Step 5) to detect agent skill directories (`~/.gemini/config/skills`, `~/.gemini/antigravity/skills`, `~/.config/opencode/skills`, `~/.claude/skills`, `~/.codex/skills`, and workspace skill dirs) and sync `free-llms/` + independent tool bundles.
+- **Architectural & Internal Docs Separation**:
+  - Added `docs/architecture/` for internal developer documentation (`compression.md`, `log-compaction.md`, `cas-checkpointing.md`, `grounding-eval.md`, `hermes.md`, and `agent-harness/`).
+  - Updated `docs/skill/references/architecture.md` (§5–§9) and `manage_memory.md`; distilled `doc-maintainer.md` and `memory-usage.md`.
+- **Offline Doc-Watch & Comment-to-Doc Mapper** (`src/memory/doc-watch-mapper.ts`, `src/memory/memory-auditor.ts`):
+  - Added `DocChangeWatcher` (zero-LLM, `fs.watch` + `DiffScanner` fallback) extracting JSDoc headers, `NOTE`/`IMPORTANT`/`TODO`/`@doc` comments, exported symbols, and routes/tools to map pending doc updates across all `docs/**/*.md` files.
+  - Wired `matchSkillWriterRules`, broken-link `#anchor` checks, and starter Mermaid diagram generation into `auditDocumentation`.
+
+### 🔒 Security & Tooling
+
+- **Zero Vulnerabilities**: Ran `npm audit fix` (0 vulnerabilities across 546 packages).
+- **Pre-commit Hook**: Installed `pre-commit` in system Python for full automated pre-commit verification.
+
 ## v1.1.3 – Reverse Engineering Engine, Multi-Modal Learning Workbench, Real-Time Agent Harness & Full Verification Pipeline (November 2026)
 
 ### 🚀 Highlights
