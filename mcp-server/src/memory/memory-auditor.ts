@@ -9,6 +9,7 @@ import { auditAndPromoteSafePractices, type SafePracticesAuditResult } from './s
 import { LocalModelLock } from '../utils/local-model-lock.js';
 import { extractDynamicWorkspaceContext } from './workspace-context.js';
 import { DocsSchemaManager, type SchemaAuditResult } from './docs-schema-manager.js';
+import { DocChangeWatcher, type DocWatchSuggestion } from './doc-watch-mapper.js';
 
 export interface FileAuditCorrection {
   nodeId?: string;
@@ -61,6 +62,7 @@ export interface FileAuditReport {
     hallucinationRate: number | null;
   };
   appliedCorrections?: number;
+  docWatchSuggestions?: DocWatchSuggestion[];
 }
 
 export interface DocAuditCorrection {
@@ -105,6 +107,7 @@ export interface DocAuditReport {
     suggestedEdits: Array<{ filePath: string; content: string }>;
   };
   appliedCorrections?: number;
+  docWatchSuggestions?: DocWatchSuggestion[];
 }
 
 export class MemoryAuditor {
@@ -603,6 +606,30 @@ Reply with ONLY a JSON object:
           };
         }),
       };
+    }
+
+    // Offline file-change watcher & comment-to-doc suggestions (zero LLM)
+    try {
+      const watcher = DocChangeWatcher.getInstance();
+      watcher.startWatching(workspace_root);
+      const watchSuggestions = await watcher.scanAndMapChanges(workspace_root);
+      if (watchSuggestions.length > 0) {
+        report.docWatchSuggestions = watchSuggestions;
+        for (const ws of watchSuggestions) {
+          report.suggestedActions.push({
+            action: 'wiki_write',
+            reason: ws.reason,
+            payload: {
+              filePath: ws.docFile,
+              sourceFile: ws.sourceFile,
+              matchedSignals: ws.matchedSignals,
+              extractedComments: ws.extractedComments,
+            },
+          });
+        }
+      }
+    } catch {
+      // Non-fatal offline watcher scan
     }
 
     return report;
