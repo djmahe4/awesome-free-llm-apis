@@ -3,7 +3,7 @@ import { existsSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { BaseProvider } from './base.js';
-import type { ChatRequest, ChatResponse, ProviderModel, RateLimits } from './types.js';
+import type { ChatRequest, ChatResponse, ProviderModel, RateLimits, VoiceChatRequest, VoiceChatResult } from './types.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -226,6 +226,43 @@ export class GeminiProvider extends BaseProvider {
       model: actualModel,
       object: 'chat.completion',
       created: Date.now(),
+    };
+  }
+
+  async voiceChat(request: VoiceChatRequest): Promise<VoiceChatResult> {
+    this.checkRateLimit();
+
+    const listenSeconds = request.listenSeconds ?? 25;
+    const timeoutMs = listenSeconds * 1000 + 20000;
+
+    const raw = await this.runPythonClient(
+      {
+        mode: 'live_voice',
+        model: request.model || 'gemini-live-2.5-flash-preview',
+        system_instruction: request.systemInstruction ?? '',
+        question: request.question,
+        listen_seconds: listenSeconds,
+        voice: request.voice ?? 'en-default',
+        resume_handle: request.resumeHandle,
+      },
+      timeoutMs,
+      request.signal,
+    );
+
+    if (raw.type === 'error') {
+      throw new Error(`Gemini Voice Error: ${raw.message}`);
+    }
+
+    this.recordRequest();
+    this.consecutiveFailures = 0;
+    this.cooldownUntil = 0;
+
+    return {
+      question: raw.question,
+      userTranscript: raw.user_transcript,
+      modelTranscript: raw.model_transcript,
+      interrupted: raw.interrupted,
+      resumeHandle: raw.resume_handle ?? undefined,
     };
   }
 
