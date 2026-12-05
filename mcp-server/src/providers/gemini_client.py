@@ -164,7 +164,7 @@ async def run_live_voice(input_data: dict) -> None:
         ),
         "input_audio_transcription": {},
         "output_audio_transcription": {},
-        "response_modalities": ["AUDIO", "TEXT"],
+        "response_modalities": ["AUDIO"],
     }
     if system_instr:
         config_kwargs["system_instruction"] = types.Content(
