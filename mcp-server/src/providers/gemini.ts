@@ -280,7 +280,8 @@ export class GeminiProvider extends BaseProvider {
     const scriptPath = path.join(__dirname, 'gemini_client.py');
 
     let actualModel = request.model || 'gemini-3.1-flash-lite';
-    if (request.google_search) {
+    const googleSearch = request.offlineOnly ? false : request.google_search;
+    if (googleSearch) {
       actualModel = 'gemini-3.1-flash-lite';
     }
 
@@ -305,7 +306,7 @@ export class GeminiProvider extends BaseProvider {
       stream: true,
       temperature: request.temperature,
       response_format: request.response_format,
-      google_search: request.google_search,
+      google_search: googleSearch,
     });
 
     py.stdin.write(input);

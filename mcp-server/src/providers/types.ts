@@ -90,10 +90,10 @@ export interface Provider {
 
 export interface VoiceChatRequest {
   question: string;
-  model?: string;           // defaults to 'gemini-live-2.5-flash-preview'
+  model?: string;           // defaults to 'gemini-3.8-live'
   systemInstruction?: string;
   listenSeconds?: number;   // defaults to 25
-  voice?: string;           // defaults to 'en-default'
+  voice?: string;           // defaults to 'Kore'
   resumeHandle?: string;
   audioFile?: string;
   signal?: AbortSignal;

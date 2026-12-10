@@ -17,6 +17,8 @@ def test_live_voice_text_only_turn():
         [sys.executable, SCRIPT],
         input=payload, capture_output=True, text=True, timeout=60
     )
-    last_line = r.stdout.strip().splitlines()[-1]
-    out = json.loads(last_line)
+    # Errors are written to stderr, leaving stdout empty
+    lines = (r.stdout.strip() or r.stderr.strip()).splitlines()
+    assert lines, f"no output, exit code {r.returncode}"
+    out = json.loads(lines[-1])
     assert out["type"] in ("voice_result", "error"), f"unexpected: {out}"
