@@ -306,12 +306,20 @@ export async function runVerifyPipeline(
     }
 
     if (step.command) {
-      const res = await runVerifyCommand(step.command, stepCwd, { timeoutMs: step.timeoutMs });
-      let filteredMatches: string[] | undefined;
+      let filterRe: RegExp | undefined;
       if (step.outputFilterRegex) {
-        const re = new RegExp(step.outputFilterRegex);
-        filteredMatches = res.outputTail.split(/\r?\n/).filter(l => re.test(l));
+        try {
+          filterRe = new RegExp(step.outputFilterRegex);
+        } catch (err: any) {
+          allOk = false;
+          const reason = `invalid outputFilterRegex: ${err.message}`;
+          logs.push({ label, cwd: stepCwd, command: step.command, ok: false, exitCode: null, durationMs: 0, failedCases: [], outputTail: '', reason });
+          caTrace('verify_step_rejected', `${label}: ${reason}`);
+          break;
+        }
       }
+      const res = await runVerifyCommand(step.command, stepCwd, { timeoutMs: step.timeoutMs });
+      const filteredMatches = filterRe ? res.outputTail.split(/\r?\n/).filter(l => filterRe!.test(l)) : undefined;
       if (!res.ok) allOk = false;
       for (const f of res.failedCases) {
         if (!allFailed.includes(f) && allFailed.length < MAX_FAILED_CASES) allFailed.push(f);

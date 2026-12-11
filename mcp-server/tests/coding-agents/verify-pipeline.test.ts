@@ -75,4 +75,15 @@ describe('runVerifyPipeline', () => {
     expect(input.verifySteps).toHaveLength(1);
     expect(input.verifySteps?.[0].label).toBe('no-todo');
   });
+
+  it('handles invalid outputFilterRegex gracefully as a failed step without throwing', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'ca-verify-re-'));
+    const res = await runVerifyPipeline(
+      [{ label: 'bad-re', command: 'node --version', outputFilterRegex: '[unclosed' }],
+      tmp,
+    );
+    expect(res.ok).toBe(false);
+    expect(res.steps[0].reason).toMatch(/invalid outputFilterRegex/i);
+    await fs.rm(tmp, { recursive: true, force: true });
+  });
 });
