@@ -25,7 +25,7 @@ import {
   type CodingAgentsResult,
   formatCodingAgentsMarkdown,
 } from './types.js';
-import { computeTag, applyStructuralRewrite } from './rewrite.js';
+import { computeTag, applyStructuralRewrite, applyLineEdits } from './rewrite.js';
 import { generateUnifiedDiff, assertSafe } from './diff.js';
 import { runTsMorphCheck, extractTsMorphSymbols } from './diagnostics.js';
 import { dispatchLspDiagnostics } from './lsp-actions.js';
@@ -135,7 +135,7 @@ export async function CodingAgentsHandler(input: CodingAgentsInput): Promise<Cod
   // astEditOps-only edits are deterministic structural rewrites — the pipeline itself
   // skips LLM generation entirely for them (see the `!input.astEditOps` guard in Step 4),
   // so there's nothing slow here to background.
-  const isAstOnly = !!input.astEditOps && input.astEditOps.length > 0;
+  const isAstOnly = (!!input.astEditOps && input.astEditOps.length > 0) || (!!input.lineEdits && input.lineEdits.length > 0);
 
   // Fast, synchronous paths: preview, plan creation, rollback, applying an existing proposal, per-file undo/history, deterministic AST edits.
   if (dryRun || isRollback || isFileHistoryOp || isPlanOnly || isAstOnly || isCachedProposalApply) {
@@ -664,7 +664,7 @@ async function runCodingAgentsPipeline(input: CodingAgentsInput, sessionId: stri
 
     // Hoist model resolution — avoid N×listLocalModels HTTP calls (one per file)
     let resolvedModel: string | null = null;
-    const isAstOnlyRun = !!input.astEditOps && input.astEditOps.length > 0;
+    const isAstOnlyRun = (!!input.astEditOps && input.astEditOps.length > 0) || (!!input.lineEdits && input.lineEdits.length > 0);
     if (!dryRun && !isAstOnlyRun) {
       try {
         const { listLocalModels, rankCandidateModels } = await import('../../providers/ollama-local.js');
@@ -780,7 +780,7 @@ async function runCodingAgentsPipeline(input: CodingAgentsInput, sessionId: stri
 
       if (cachedPatch && typeof cachedPatch.fullPatchedContent === 'string') {
         candidatePatchedContent = cachedPatch.fullPatchedContent;
-      } else if (!dryRun && (!input.astEditOps || input.astEditOps.length === 0)) {
+      } else if (!dryRun && (!input.astEditOps || input.astEditOps.length === 0) && (!input.lineEdits || input.lineEdits.length === 0)) {
         const generated = await generateFilePatch({
           input: { ...input, _symbolGraph: symbolGraph } as any, result, relPath, fullPath, workspaceRoot, sessionId, run, resolvedModel, originalContent, activeGoal, objective: planGoal,
           loadedTasks, nextPendingTask, changeFiles, runContents, editedInRun, thoughtContextApproved, structureDag,
@@ -828,6 +828,20 @@ async function runCodingAgentsPipeline(input: CodingAgentsInput, sessionId: stri
         // pattern.
         if (rewrites === 0) {
           taskHadFailure = true;
+        }
+      }
+
+      // 4c. Deterministic sed / line-slice edits (no LLM involved)
+      if (input.lineEdits && input.lineEdits.length > 0) {
+        const lineRes = applyLineEdits(patchedContent, input.lineEdits, relPath);
+        if (lineRes.errors.length > 0) {
+          for (const errMsg of lineRes.errors) {
+            result.diagnostics.push({ filePath: relPath, message: errMsg, severity: 'error', source: 'ast-syntactic' });
+          }
+          taskHadFailure = true;
+        } else if (lineRes.appliedCount > 0) {
+          patchedContent = lineRes.content;
+          rewrites += lineRes.appliedCount;
         }
       }
 

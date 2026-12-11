@@ -853,6 +853,24 @@ export async function createMCPServer(): Promise<Server> {
                 required: ['pat', 'out'],
               },
             },
+            lineEdits: {
+              type: 'array',
+              description: 'Deterministic sed / line-slice replacements with optional assertStartsWith guard (skips LLM generation).',
+              items: {
+                type: 'object',
+                properties: {
+                  file: { type: 'string' },
+                  startLine: { type: 'number' },
+                  endLine: { type: 'number' },
+                  assertStartsWith: { type: 'string' },
+                  pattern: { type: 'string' },
+                  replace: { type: 'string' },
+                  isRegex: { type: 'boolean' },
+                  replaceAll: { type: 'boolean' },
+                },
+                required: ['replace'],
+              },
+            },
             resolve: {
               type: 'object',
               description: 'How to finalize a non-dry-run patch, trigger a rollback, or undo a single file',

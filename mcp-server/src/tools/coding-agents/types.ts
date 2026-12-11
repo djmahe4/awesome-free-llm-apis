@@ -71,6 +71,7 @@ export interface TaskItem {
 }
 
 import type { VerifyStep } from './verify-command.js';
+import type { LineEditOp } from './rewrite.js';
 
 export interface CodingAgentsInput {
   goal: string;
@@ -104,6 +105,8 @@ export interface CodingAgentsInput {
   verifyLspDiagnostics?: boolean;
   lspAction?: LspActionRequest;
   astEditOps?: AstEditOp[];
+  /** Deterministic sed / line-slice edits with optional startswith assertion (skips LLM generation). */
+  lineEdits?: LineEditOp[];
   resolve?: ResolveAction;
   /**
    * Behavioural check run before and after an apply (e.g. `npx vitest run tests/a.test.ts`). A patch
