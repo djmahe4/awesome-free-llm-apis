@@ -180,6 +180,12 @@ export async function runWithRepairLoop(
     caTrace(`attempt ${n} start`, `temp=${current.temperature ?? 0}${current.rewrite ? ' rewrite' : ''}`);
     if (escalated) current = { ...current, preferCloud: true };
     result = await runner(current, sessionId, run);
+    if (result.verification?.baselineOk !== undefined) {
+      caTrace('smoke_tdd_baseline', `baselineOk=${result.verification.baselineOk}`);
+    }
+    if (result.verification?.status !== undefined) {
+      caTrace('smoke_tdd_post', `status=${result.verification.status}`);
+    }
     caTrace(`attempt ${n} end`, String(result.verification?.status ?? (result.applied ? 'applied' : 'proposed')));
     if (!originalCheckpoint && result.checkpointId && result.applied) originalCheckpoint = result.checkpointId;
     for (const p of result.patchPlan ?? []) if ((p as any).isNewFile) createdFiles.add(p.filePath);
