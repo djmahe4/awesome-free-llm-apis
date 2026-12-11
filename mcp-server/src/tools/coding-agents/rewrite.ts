@@ -203,6 +203,86 @@ export async function applyStructuralRewrite(
   return applyPatternRewrite(content, pat, out);
 }
 
+export interface LineEditOp {
+  /** Optional workspace-relative file path filter; when omitted, applies to every target file. */
+  file?: string;
+  /** 1-based inclusive start line for line-slice replacement. */
+  startLine?: number;
+  /** 1-based inclusive end line (defaults to startLine). */
+  endLine?: number;
+  /** Pre-condition: trimmed startLine must begin with this string (fails fast on stale lines). */
+  assertStartsWith?: string;
+  /** Literal or regex pattern for sed-style replacement (used when startLine is omitted). */
+  pattern?: string;
+  /** Replacement text (may contain newlines). */
+  replace: string;
+  isRegex?: boolean;
+  replaceAll?: boolean;
+}
+
+/**
+ * Deterministic sed / line-slice replacement with optional pre-condition assertion.
+ * Never calls an LLM; fails fast with explicit errors if assertions or patterns do not match.
+ */
+export function applyLineEdits(
+  content: string,
+  ops: LineEditOp[],
+  relPath?: string,
+): { content: string; appliedCount: number; errors: string[] } {
+  const norm = (s: string) => s.replace(/\\/g, '/').replace(/^\.\//, '');
+  const matchingOps = ops.filter(op => !op.file || !relPath || norm(op.file) === norm(relPath));
+  if (matchingOps.length === 0) return { content, appliedCount: 0, errors: [] };
+
+  const eol = content.includes('\r\n') ? '\r\n' : '\n';
+  let current = content;
+  let appliedCount = 0;
+  const errors: string[] = [];
+
+  for (const op of matchingOps) {
+    if (op.startLine !== undefined) {
+      const lines = current.split(/\r?\n/);
+      const start = op.startLine;
+      const end = op.endLine ?? start;
+      if (start < 1 || end < start || end > lines.length) {
+        errors.push(`lineEdit out of bounds: L${start}-L${end} (file has ${lines.length} lines)`);
+        continue;
+      }
+      if (op.assertStartsWith !== undefined) {
+        const actual = lines[start - 1].trimStart();
+        if (!actual.startsWith(op.assertStartsWith)) {
+          errors.push(`lineEdit assertion failed at L${start}: expected prefix "${op.assertStartsWith}", got "${actual.slice(0, 60)}"`);
+          continue;
+        }
+      }
+      const replLines = op.replace.split(/\r?\n/);
+      lines.splice(start - 1, end - start + 1, ...replLines);
+      current = lines.join(eol);
+      appliedCount++;
+    } else if (op.pattern !== undefined) {
+      if (op.isRegex) {
+        const re = new RegExp(op.pattern, op.replaceAll ? 'g' : '');
+        if (!re.test(current)) {
+          errors.push(`lineEdit regex matched 0 occurrences: ${op.pattern}`);
+          continue;
+        }
+        current = current.replace(new RegExp(op.pattern, op.replaceAll ? 'g' : ''), op.replace);
+        appliedCount++;
+      } else {
+        if (!current.includes(op.pattern)) {
+          errors.push(`lineEdit pattern matched 0 occurrences: ${op.pattern}`);
+          continue;
+        }
+        current = op.replaceAll ? current.split(op.pattern).join(op.replace) : current.replace(op.pattern, op.replace);
+        appliedCount++;
+      }
+    } else {
+      errors.push('lineEdit requires either startLine or pattern');
+    }
+  }
+
+  return { content: current, appliedCount, errors };
+}
+
 /**
  * Generates genuine unified diff hunks with standard git-style `---`, `+++`, `@@ -start,orig +start,repl @@`,
  * line deletions (-), additions (+), and unchanged context lines.

@@ -1,6 +1,9 @@
 import { loadCodingAgentsSettings, isSkippedTest } from './settings.js';
 import { spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { withApiTrap } from './api-trap.js';
+import { caTrace } from './trace.js';
 
 /**
  * Behavioural gate for coding_agents: a caller-supplied check (normally a test run) that must still
@@ -12,7 +15,7 @@ import { withApiTrap } from './api-trap.js';
  */
 
 const ALLOWED_EXECUTABLES = new Set([
-  'npx', 'npm', 'pnpm', 'yarn', 'node', 'pytest', 'python', 'python3', 'go', 'cargo', 'dotnet', 'mvn', 'gradle', 'make',
+  'npx', 'npm', 'pnpm', 'yarn', 'node', 'pytest', 'python', 'python3', 'uv', 'go', 'cargo', 'rustc', 'dotnet', 'mvn', 'gradle', 'make',
 ]);
 const INTERPRETERS = new Set(['node', 'python', 'python3']);
 const RUNNER_SHELL_FLAGS = new Set(['-c', '--call']);
@@ -32,8 +35,8 @@ export function validateVerifyCommand(command: string): VerifyValidation {
     return { ok: false, reason: `verifyCommand must start with one of: ${[...ALLOWED_EXECUTABLES].join(', ')}` };
   }
   let interpreter = exe;
-  if (exe === 'npx' || exe === 'npm' || exe === 'pnpm' || exe === 'yarn') {
-    const i = args.findIndex(a => !a.startsWith('-') && a !== 'exec' && INTERPRETERS.has(a));
+  if (exe === 'npx' || exe === 'npm' || exe === 'pnpm' || exe === 'yarn' || exe === 'uv') {
+    const i = args.findIndex(a => !a.startsWith('-') && a !== 'exec' && a !== 'run' && INTERPRETERS.has(a));
     if (i !== -1) interpreter = args[i];
     const flag = args.find(a => RUNNER_SHELL_FLAGS.has(a));
     if (flag) return { ok: false, reason: `shell flag ${flag} is not allowed in verifyCommand; point it at a script or test file` };
@@ -183,4 +186,185 @@ export async function runVerifyCommand(
     child.on('error', err => finish(null, `\n[spawn error] ${err.message}`));
     child.on('close', code => finish(code));
   });
+}
+
+export interface VerifyStep {
+  /** Human-readable label for logs and traces. */
+  label?: string;
+  /** Relative subdirectory inside workspaceRoot (replaces `cd <dir> && ...`). */
+  cwd?: string;
+  /** Command to run (validated by validateVerifyCommand), OR omit for an invariant-only step. */
+  command?: string;
+  /** In-process regex filter applied to combined output (replaces `| grep -E ...`). */
+  outputFilterRegex?: string;
+  /** File-level invariant check (replaces `grep -c <pattern> <file>`). */
+  invariant?: {
+    file: string;
+    pattern: string;
+    maxMatches?: number; // default 0 (must be absent)
+  };
+  timeoutMs?: number;
+}
+
+export interface VerifyStepLog {
+  label: string;
+  cwd: string;
+  command?: string;
+  ok: boolean;
+  exitCode: number | null;
+  durationMs: number;
+  filteredMatches?: string[];
+  invariantMatches?: number;
+  failedCases: string[];
+  outputTail: string;
+  reason?: string;
+}
+
+export interface VerifyPipelineResult {
+  ok: boolean;
+  steps: VerifyStepLog[];
+  failedCases: string[];
+  outputTail: string;
+  durationMs: number;
+  logFilePath?: string;
+}
+
+function resolveSafeCwd(workspaceRoot: string, relCwd?: string): { ok: true; cwd: string } | { ok: false; reason: string } {
+  const root = path.resolve(workspaceRoot);
+  if (!relCwd || relCwd === '.') return { ok: true, cwd: root };
+  const target = path.resolve(root, relCwd);
+  const rel = path.relative(root, target);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) {
+    return { ok: false, reason: `cwd "${relCwd}" resolves outside workspaceRoot` };
+  }
+  return { ok: true, cwd: target };
+}
+
+export async function runVerifyPipeline(
+  steps: VerifyStep[],
+  workspaceRoot: string,
+  opts: { logDir?: string; sessionId?: string } = {},
+): Promise<VerifyPipelineResult> {
+  const started = Date.now();
+  const logs: VerifyStepLog[] = [];
+  const allFailed: string[] = [];
+  let allOk = true;
+
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i];
+    const label = step.label || `step-${i + 1}`;
+    const cwdCheck = resolveSafeCwd(workspaceRoot, step.cwd);
+    if (!cwdCheck.ok) {
+      allOk = false;
+      logs.push({ label, cwd: step.cwd || '.', ok: false, exitCode: null, durationMs: 0, failedCases: [], outputTail: '', reason: cwdCheck.reason });
+      caTrace('verify_step_rejected', `${label}: ${cwdCheck.reason}`);
+      break;
+    }
+
+    const stepCwd = cwdCheck.cwd;
+    if (step.invariant) {
+      const invStart = Date.now();
+      const targetPath = path.resolve(stepCwd, step.invariant.file);
+      const rel = path.relative(path.resolve(workspaceRoot), targetPath);
+      if (rel.startsWith('..') || path.isAbsolute(rel)) {
+        allOk = false;
+        logs.push({ label, cwd: stepCwd, ok: false, exitCode: null, durationMs: 0, failedCases: [], outputTail: '', reason: 'invariant file outside workspaceRoot' });
+        break;
+      }
+      let re: RegExp;
+      try {
+        re = new RegExp(step.invariant.pattern);
+      } catch (err: any) {
+        allOk = false;
+        const reason = `invalid invariant.pattern: ${err.message}`;
+        logs.push({ label, cwd: stepCwd, ok: false, exitCode: null, durationMs: Date.now() - invStart, failedCases: [], outputTail: err.message, reason });
+        caTrace('verify_step_rejected', `${label}: ${reason}`);
+        break;
+      }
+      let matches = 0;
+      const sampleLines: string[] = [];
+      try {
+        const content = await fs.readFile(targetPath, 'utf8');
+        const lines = content.split(/\r?\n/);
+        for (let ln = 0; ln < lines.length; ln++) {
+          if (re.test(lines[ln])) {
+            matches++;
+            if (sampleLines.length < 10) sampleLines.push(`L${ln + 1}: ${lines[ln].trim()}`);
+          }
+        }
+      } catch (err: any) {
+        allOk = false;
+        logs.push({ label, cwd: stepCwd, ok: false, exitCode: null, durationMs: Date.now() - invStart, failedCases: [], outputTail: err.message, reason: `failed to read ${step.invariant.file}` });
+        break;
+      }
+      const maxMatches = step.invariant.maxMatches ?? 0;
+      const ok = matches <= maxMatches;
+      if (!ok) allOk = false;
+      logs.push({
+        label,
+        cwd: stepCwd,
+        ok,
+        exitCode: ok ? 0 : 1,
+        durationMs: Date.now() - invStart,
+        invariantMatches: matches,
+        failedCases: ok ? [] : [`invariant:${label} (${matches} > ${maxMatches})`],
+        outputTail: sampleLines.join('\n'),
+      });
+      caTrace('verify_invariant', `${label} matches=${matches} max=${maxMatches} ok=${ok}`);
+      if (!ok) break;
+    }
+
+    if (step.command) {
+      let filterRe: RegExp | undefined;
+      if (step.outputFilterRegex) {
+        try {
+          filterRe = new RegExp(step.outputFilterRegex);
+        } catch (err: any) {
+          allOk = false;
+          const reason = `invalid outputFilterRegex: ${err.message}`;
+          logs.push({ label, cwd: stepCwd, command: step.command, ok: false, exitCode: null, durationMs: 0, failedCases: [], outputTail: '', reason });
+          caTrace('verify_step_rejected', `${label}: ${reason}`);
+          break;
+        }
+      }
+      const res = await runVerifyCommand(step.command, stepCwd, { timeoutMs: step.timeoutMs });
+      const filteredMatches = filterRe ? res.outputTail.split(/\r?\n/).filter(l => filterRe!.test(l)) : undefined;
+      if (!res.ok) allOk = false;
+      for (const f of res.failedCases) {
+        if (!allFailed.includes(f) && allFailed.length < MAX_FAILED_CASES) allFailed.push(f);
+      }
+      logs.push({
+        label,
+        cwd: stepCwd,
+        command: step.command,
+        ok: res.ok,
+        exitCode: res.exitCode,
+        durationMs: res.durationMs,
+        filteredMatches,
+        failedCases: res.failedCases,
+        outputTail: res.outputTail,
+        reason: res.reason,
+      });
+      caTrace('verify_step', `${label} ok=${res.ok} exit=${res.exitCode} ms=${res.durationMs}`);
+      if (!res.ok) break;
+    }
+  }
+
+  let logFilePath: string | undefined;
+  const logDir = opts.logDir ?? path.join(workspaceRoot, '.free-llm-mcp', 'verify-logs');
+  try {
+    await fs.mkdir(logDir, { recursive: true });
+    logFilePath = path.join(logDir, `${opts.sessionId || 'verify'}-${Date.now()}.jsonl`);
+    const lines = logs.map(l => JSON.stringify({ ts: new Date().toISOString(), ...l })).join('\n') + '\n';
+    await fs.writeFile(logFilePath, lines, 'utf8');
+  } catch { /* logging must not fail verification */ }
+
+  return {
+    ok: allOk,
+    steps: logs,
+    failedCases: allFailed,
+    outputTail: logs[logs.length - 1]?.outputTail ?? '',
+    durationMs: Date.now() - started,
+    logFilePath,
+  };
 }

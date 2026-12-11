@@ -70,6 +70,9 @@ export interface TaskItem {
   log?: string[];
 }
 
+import type { VerifyStep } from './verify-command.js';
+import type { LineEditOp } from './rewrite.js';
+
 export interface CodingAgentsInput {
   goal: string;
   workspaceRoot?: string;
@@ -102,6 +105,8 @@ export interface CodingAgentsInput {
   verifyLspDiagnostics?: boolean;
   lspAction?: LspActionRequest;
   astEditOps?: AstEditOp[];
+  /** Deterministic sed / line-slice edits with optional startswith assertion (skips LLM generation). */
+  lineEdits?: LineEditOp[];
   resolve?: ResolveAction;
   /**
    * Behavioural check run before and after an apply (e.g. `npx vitest run tests/a.test.ts`). A patch
@@ -109,6 +114,8 @@ export interface CodingAgentsInput {
    * syntax; see tools/coding-agents/verify-command.ts.
    */
   verifyCommand?: string;
+  /** Structured multi-step verification pipeline (commands + invariants). Takes precedence over verifyCommand when set. */
+  verifySteps?: VerifyStep[];
   /** @internal set by runSteps on steps that must not run the check yet: its tests are still shown to the editor as the specification. */
   specCommand?: string;
   /**
@@ -220,6 +227,8 @@ export interface CodingAgentsResult {
     baselineFailedCases?: string[];
     baselineBrief?: string;
     durationMs: number;
+    /** Path to JSONL step log when verifySteps was used. */
+    logFilePath?: string;
   };
   /** undo_file: whether the previous version was restored to disk. */
   restored?: boolean;

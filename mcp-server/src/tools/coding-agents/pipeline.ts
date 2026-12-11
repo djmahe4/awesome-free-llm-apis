@@ -1,6 +1,6 @@
 import { generateFilePatch } from './generate-file-patch.js';
 import { caTrace, caGetTraceEvents } from './trace.js';
-import { validateVerifyCommand, runVerifyCommand } from './verify-command.js';
+import { validateVerifyCommand, runVerifyCommand, runVerifyPipeline } from './verify-command.js';
 import { assessPatchesForVerify, buildRepairBrief, buildSyntaxBrief, withFeedback, isTestFile, deletedLines, type PatchFact, informativeBaseline } from './verify-guard.js';
 import { cachedVerify } from './verify-cache.js';
 import { exportGaps } from './required-exports.js';
@@ -25,7 +25,7 @@ import {
   type CodingAgentsResult,
   formatCodingAgentsMarkdown,
 } from './types.js';
-import { computeTag, applyStructuralRewrite } from './rewrite.js';
+import { computeTag, applyStructuralRewrite, applyLineEdits } from './rewrite.js';
 import { generateUnifiedDiff, assertSafe } from './diff.js';
 import { runTsMorphCheck, extractTsMorphSymbols } from './diagnostics.js';
 import { dispatchLspDiagnostics } from './lsp-actions.js';
@@ -135,7 +135,7 @@ export async function CodingAgentsHandler(input: CodingAgentsInput): Promise<Cod
   // astEditOps-only edits are deterministic structural rewrites — the pipeline itself
   // skips LLM generation entirely for them (see the `!input.astEditOps` guard in Step 4),
   // so there's nothing slow here to background.
-  const isAstOnly = !!input.astEditOps && input.astEditOps.length > 0;
+  const isAstOnly = (!!input.astEditOps && input.astEditOps.length > 0) || (!!input.lineEdits && input.lineEdits.length > 0);
 
   // Fast, synchronous paths: preview, plan creation, rollback, applying an existing proposal, per-file undo/history, deterministic AST edits.
   if (dryRun || isRollback || isFileHistoryOp || isPlanOnly || isAstOnly || isCachedProposalApply) {
@@ -482,7 +482,11 @@ async function runCodingAgentsPipeline(input: CodingAgentsInput, sessionId: stri
     // ── Step 1b: Check assumptions with bounded context ─────────────
     {
       const settings = loadCodingAgentsSettings(workspaceRoot);
-      const primaryPropose = settings.hypothesisModel ? modelProposer(workspaceRoot, sessionId) : undefined;
+      const hypothesisModelOpts = {
+        allowCloudFallback: input.allowCloudFallback ?? settings.allowCloudFallback,
+        model: input.model,
+      };
+      const primaryPropose = settings.hypothesisModel ? modelProposer(workspaceRoot, sessionId, hypothesisModelOpts) : undefined;
       // Real large change zone: 3+ target files OR high blast-radius hub (3+ direct callers)
       const isLargeChangeZone = Boolean((effectiveTargetFiles && effectiveTargetFiles.length >= 3) || (directCallers.size >= 3));
       const shouldRunValidator = settings.subagentValidation || (settings.hypothesisGate !== 'off' && isLargeChangeZone);
@@ -535,7 +539,8 @@ async function runCodingAgentsPipeline(input: CodingAgentsInput, sessionId: stri
       const gate = await runHypothesisGate({
         mode: resolveGateMode(workspaceRoot), goal: activeGoal, files: validationFiles,
         targetFiles: effectiveTargetFiles, tasks: nextPendingTask ? [nextPendingTask] : undefined, workspaceRoot,
-        ...(composedPropose ? { propose: composedPropose, revise: modelReviser(workspaceRoot, sessionId) } : {}),
+        ...(composedPropose ? { propose: composedPropose } : {}),
+        ...(settings.hypothesisModel ? { revise: modelReviser(workspaceRoot, sessionId, hypothesisModelOpts) } : {}),
       });
       if (gate.replanned) {
         activeGoal = gate.goal;
@@ -660,7 +665,7 @@ async function runCodingAgentsPipeline(input: CodingAgentsInput, sessionId: stri
 
     // Hoist model resolution — avoid N×listLocalModels HTTP calls (one per file)
     let resolvedModel: string | null = null;
-    const isAstOnlyRun = !!input.astEditOps && input.astEditOps.length > 0;
+    const isAstOnlyRun = (!!input.astEditOps && input.astEditOps.length > 0) || (!!input.lineEdits && input.lineEdits.length > 0);
     if (!dryRun && !isAstOnlyRun) {
       try {
         const { listLocalModels, rankCandidateModels } = await import('../../providers/ollama-local.js');
@@ -776,7 +781,7 @@ async function runCodingAgentsPipeline(input: CodingAgentsInput, sessionId: stri
 
       if (cachedPatch && typeof cachedPatch.fullPatchedContent === 'string') {
         candidatePatchedContent = cachedPatch.fullPatchedContent;
-      } else if (!dryRun && (!input.astEditOps || input.astEditOps.length === 0)) {
+      } else if (!dryRun && (!input.astEditOps || input.astEditOps.length === 0) && (!input.lineEdits || input.lineEdits.length === 0)) {
         const generated = await generateFilePatch({
           input: { ...input, _symbolGraph: symbolGraph } as any, result, relPath, fullPath, workspaceRoot, sessionId, run, resolvedModel, originalContent, activeGoal, objective: planGoal,
           loadedTasks, nextPendingTask, changeFiles, runContents, editedInRun, thoughtContextApproved, structureDag,
@@ -824,6 +829,20 @@ async function runCodingAgentsPipeline(input: CodingAgentsInput, sessionId: stri
         // pattern.
         if (rewrites === 0) {
           taskHadFailure = true;
+        }
+      }
+
+      // 4c. Deterministic sed / line-slice edits (no LLM involved)
+      if (input.lineEdits && input.lineEdits.length > 0) {
+        const lineRes = applyLineEdits(patchedContent, input.lineEdits, relPath);
+        if (lineRes.errors.length > 0) {
+          for (const errMsg of lineRes.errors) {
+            result.diagnostics.push({ filePath: relPath, message: errMsg, severity: 'error', source: 'ast-syntactic' });
+          }
+          taskHadFailure = true;
+        } else if (lineRes.appliedCount > 0) {
+          patchedContent = lineRes.content;
+          rewrites += lineRes.appliedCount;
         }
       }
 
@@ -879,7 +898,28 @@ async function runCodingAgentsPipeline(input: CodingAgentsInput, sessionId: stri
     }
 
     // 4c. Atomic Multi-File Single Update with Zero-Waste Pre-Apply CAS Checkpointing
-    let verifyBaseline: Awaited<ReturnType<typeof runVerifyCommand>> | undefined;
+    const hasVerifySteps = Boolean(input.verifySteps && input.verifySteps.length > 0);
+    const verifyLabel = hasVerifySteps ? `verifySteps(${input.verifySteps!.length})` : (input.verifyCommand ?? '');
+    const runConfiguredVerify = async (touchedFiles: string[]): Promise<(Awaited<ReturnType<typeof runVerifyCommand>> & { logFilePath?: string }) | undefined> => {
+      if (hasVerifySteps && input.verifySteps) {
+        const pRes = await runVerifyPipeline(input.verifySteps, workspaceRoot, { sessionId });
+        const failedStep = pRes.steps.find((s) => !s.ok);
+        return {
+          ok: pRes.ok,
+          exitCode: failedStep?.exitCode ?? (pRes.ok ? 0 : 1),
+          timedOut: false,
+          outputTail: pRes.outputTail,
+          failedCases: pRes.failedCases,
+          durationMs: pRes.durationMs,
+          logFilePath: pRes.logFilePath,
+        };
+      }
+      if (input.verifyCommand) {
+        return cachedVerify(input.verifyCommand, workspaceRoot, touchedFiles);
+      }
+      return undefined;
+    };
+    let verifyBaseline: (Awaited<ReturnType<typeof runVerifyCommand>> & { logFilePath?: string }) | undefined;
     // Trust boundary: when the edit touches anything the check could execute (tests, scripts, hooks),
     // creates a test, deletes a file or adds a destructive call, the check is NOT run automatically and
     // the edit is withheld; the user runs the check and reports the output (verifyReport).
@@ -957,7 +997,7 @@ async function runCodingAgentsPipeline(input: CodingAgentsInput, sessionId: stri
       // about the patch, so it is reported but not used as a gate.
       caTrace('edit done; baseline check');
       // the same tree was usually just checked by the previous attempt's after-check (#108)
-      if (input.verifyCommand && !verifyManual) verifyBaseline = await cachedVerify(input.verifyCommand, workspaceRoot, patches.map(p => p.filePath));
+      if ((input.verifyCommand || hasVerifySteps) && !verifyManual) verifyBaseline = await runConfiguredVerify(patches.map(p => p.filePath));
       caTrace('baseline check done', (verifyBaseline as { cached?: boolean } | undefined)?.cached ? 'cached' : '');
       // Step 1: Snapshot original files into CAS before modifying
       const preApplyMap: Record<string, string> = {};
@@ -1070,12 +1110,12 @@ async function runCodingAgentsPipeline(input: CodingAgentsInput, sessionId: stri
     // Behavioural gate: re-run the check on the patched workspace. A regression (passed before,
     // fails now) is an error diagnostic, which the post-apply gate below turns into an automatic
     // rollback from the CAS checkpoint.
-    if (result.applied && input.verifyCommand && verifyBaseline) {
+    if (result.applied && (input.verifyCommand || hasVerifySteps) && verifyBaseline) {
       caTrace('check after apply');
-      const after = await cachedVerify(input.verifyCommand, workspaceRoot, patches.map(p => p.filePath));
+      const after = (await runConfiguredVerify(patches.map(p => p.filePath)))!;
       caTrace('check done', `ok=${after.ok}`);
       result.verification = {
-        command: input.verifyCommand,
+        command: verifyLabel,
         status: after.ok ? 'passed' : (verifyBaseline.ok ? 'regressed' : 'not_green'),
         ok: after.ok,
         baselineOk: verifyBaseline.ok,
@@ -1084,17 +1124,18 @@ async function runCodingAgentsPipeline(input: CodingAgentsInput, sessionId: stri
         outputTail: after.outputTail,
         failedCases: after.failedCases,
         baselineFailedCases: verifyBaseline.failedCases,
-        ...(verifyBaseline.ok ? {} : { baselineBrief: buildRepairBrief({ command: input.verifyCommand, exitCode: verifyBaseline.exitCode, timedOut: verifyBaseline.timedOut, outputTail: verifyBaseline.outputTail, failedCases: verifyBaseline.failedCases, patchedFiles: patches.map(p => p.filePath) }) }),
+        ...(verifyBaseline.ok ? {} : { baselineBrief: buildRepairBrief({ command: verifyLabel, exitCode: verifyBaseline.exitCode, timedOut: verifyBaseline.timedOut, outputTail: verifyBaseline.outputTail, failedCases: verifyBaseline.failedCases, patchedFiles: patches.map(p => p.filePath) }) }),
         durationMs: after.durationMs,
+        ...(after.logFilePath ? { logFilePath: after.logFilePath } : {}),
       };
       if (!after.ok) {
         const regression = verifyBaseline.ok;
         const d: DiagnosticResult = {
           filePath: '(verifyCommand)',
           message: regression
-            ? `verifyCommand "${input.verifyCommand}" passed before the edit and fails after it${after.timedOut ? ' (timed out)' : ` (exit ${after.exitCode})`}; the edit is being rolled back. Output tail:
+            ? `verifyCommand "${verifyLabel}" passed before the edit and fails after it${after.timedOut ? ' (timed out)' : ` (exit ${after.exitCode})`}; the edit is being rolled back. Output tail:
 ${after.outputTail}`
-            : `verifyCommand "${input.verifyCommand}" was already failing before the edit, so it is not used as a gate. Output tail:
+            : `verifyCommand "${verifyLabel}" was already failing before the edit, so it is not used as a gate. Output tail:
 ${after.outputTail}`,
           severity: regression ? 'error' : 'warning',
           source: 'verify-command',
@@ -1106,7 +1147,7 @@ ${after.outputTail}`,
         taskHadFailure = true;
         {
           result.verification.repairBrief = buildRepairBrief({
-            command: input.verifyCommand, exitCode: after.exitCode, timedOut: after.timedOut, outputTail: after.outputTail, failedCases: after.failedCases,
+            command: verifyLabel, exitCode: after.exitCode, timedOut: after.timedOut, outputTail: after.outputTail, failedCases: after.failedCases,
             // what failed before this edit, and what it deleted, so the brief can say "you broke these" (#109)
             baselineFailedCases: informativeBaseline(verifyBaseline),
             deletedLines: patchFacts.flatMap(f => deletedLines(f.before, f.after)).slice(0, 15),
