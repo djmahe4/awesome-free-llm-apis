@@ -12,7 +12,7 @@ import { withApiTrap } from './api-trap.js';
  */
 
 const ALLOWED_EXECUTABLES = new Set([
-  'npx', 'npm', 'pnpm', 'yarn', 'node', 'pytest', 'python', 'python3', 'go', 'cargo', 'dotnet', 'mvn', 'gradle', 'make',
+  'npx', 'npm', 'pnpm', 'yarn', 'node', 'pytest', 'python', 'python3', 'uv', 'go', 'cargo', 'dotnet', 'mvn', 'gradle', 'make',
 ]);
 const INTERPRETERS = new Set(['node', 'python', 'python3']);
 const RUNNER_SHELL_FLAGS = new Set(['-c', '--call']);
@@ -32,8 +32,8 @@ export function validateVerifyCommand(command: string): VerifyValidation {
     return { ok: false, reason: `verifyCommand must start with one of: ${[...ALLOWED_EXECUTABLES].join(', ')}` };
   }
   let interpreter = exe;
-  if (exe === 'npx' || exe === 'npm' || exe === 'pnpm' || exe === 'yarn') {
-    const i = args.findIndex(a => !a.startsWith('-') && a !== 'exec' && INTERPRETERS.has(a));
+  if (exe === 'npx' || exe === 'npm' || exe === 'pnpm' || exe === 'yarn' || exe === 'uv') {
+    const i = args.findIndex(a => !a.startsWith('-') && a !== 'exec' && a !== 'run' && INTERPRETERS.has(a));
     if (i !== -1) interpreter = args[i];
     const flag = args.find(a => RUNNER_SHELL_FLAGS.has(a));
     if (flag) return { ok: false, reason: `shell flag ${flag} is not allowed in verifyCommand; point it at a script or test file` };
@@ -183,4 +183,45 @@ export async function runVerifyCommand(
     child.on('error', err => finish(null, `\n[spawn error] ${err.message}`));
     child.on('close', code => finish(code));
   });
+}
+
+export interface VerifyStep {
+  /** Human-readable label for logs and traces. */
+  label?: string;
+  /** Relative subdirectory inside workspaceRoot (replaces `cd <dir> && ...`). */
+  cwd?: string;
+  /** Command to run (validated by validateVerifyCommand), OR omit for an invariant-only step. */
+  command?: string;
+  /** In-process regex filter applied to combined output (replaces `| grep -E ...`). */
+  outputFilterRegex?: string;
+  /** File-level invariant check (replaces `grep -c <pattern> <file>`). */
+  invariant?: {
+    file: string;
+    pattern: string;
+    maxMatches?: number; // default 0 (must be absent)
+  };
+  timeoutMs?: number;
+}
+
+export interface VerifyStepLog {
+  label: string;
+  cwd: string;
+  command?: string;
+  ok: boolean;
+  exitCode: number | null;
+  durationMs: number;
+  filteredMatches?: string[];
+  invariantMatches?: number;
+  failedCases: string[];
+  outputTail: string;
+  reason?: string;
+}
+
+export interface VerifyPipelineResult {
+  ok: boolean;
+  steps: VerifyStepLog[];
+  failedCases: string[];
+  outputTail: string;
+  durationMs: number;
+  logFilePath?: string;
 }
