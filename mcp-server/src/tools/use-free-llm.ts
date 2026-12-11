@@ -84,6 +84,7 @@ import {
   getSharedResponseCache,
   getSharedRouter,
   getSharedImageRouter,
+  getSharedDecisionRouter,
   getAgenticMiddleware,
   getWorkspaceContextMiddleware,
   getStructuralMarkdownMiddleware,
@@ -719,6 +720,7 @@ export async function useFreeLLM(input: UseFreeLLMInput): Promise<ChatResponse> 
   pipeline.use(getAgenticMiddleware());
   pipeline.use(getSearchRouterMiddleware());
   pipeline.use(getSharedImageRouter());
+  pipeline.use(getSharedDecisionRouter());
   pipeline.use(getSharedRouter());
 
   const wsHash = await workspaceScanner.getWorkspaceHash(workspaceRoot);

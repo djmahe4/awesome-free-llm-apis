@@ -29,4 +29,19 @@ export class InpherioProvider extends BaseProvider {
     { id: 'shieldgemma:2b', name: 'ShieldGemma 2B (Safety)' },
     // Note: d3:2b is a decision/routing model on POST /v1/systemone (not /v1/chat/completions)
   ];
+
+  async decide(payload: { state: string; questions: Record<string, unknown>; model?: string; timeoutMs?: number }): Promise<any> {
+    this.checkRateLimit();
+    const apiKey = this.getApiKey();
+    if (!apiKey) throw new Error('INPHERIO_API_KEY not configured');
+    const res = await fetch('https://inpherio.co.uk/v1/systemone', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: payload.model || 'd3:2b', state: payload.state, questions: payload.questions }),
+      signal: AbortSignal.timeout(payload.timeoutMs ?? 30_000),
+    });
+    if (!res.ok) throw new Error(`Inpherio Decision HTTP ${res.status}: ${await res.text()}`);
+    this.recordRequest();
+    return res.json();
+  }
 }

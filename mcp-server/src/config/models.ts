@@ -241,6 +241,9 @@ export const MODEL_METADATA: Record<string, ModelMetadata> = {
     'granite3-guardian:2b': { capability: 0.76, contextWindow: 4096 },
     'llama-guard3:1b': { capability: 0.74, contextWindow: 4096 },
     'shieldgemma:2b': { capability: 0.74, contextWindow: 4096 },
+    // Typed-Decision Models (Ollama Laya / NVIDIA /v1/decisions / Inpherio /v1/systemone)
+    'perplexity-ai/pplx-decider-v1.3': { capability: 0.90, contextWindow: 16384 },
+    'd3:2b': { capability: 0.85, contextWindow: 4096 },
     'Qwen2.5-VL-72B-Instruct': { capability: 0.90, contextWindow: 32768, isVision: true },
     'Mistral-Small-3.2-24B-Instruct-2506': { capability: 0.84, contextWindow: 128000, isVision: true },
     'Mistral-Nemo-Instruct-2407': { capability: 0.80, contextWindow: 118000 },
