@@ -191,7 +191,8 @@
       "review",
       "samples",
       "temperature",
-      "think"
+      "think",
+      "verifySteps"
     ],
     "quickstart": [
       "action",
@@ -210,7 +211,8 @@
       "temperature",
       "think",
       "verifyCommand",
-      "verifyReport"
+      "verifyReport",
+      "verifySteps"
     ]
   },
   "agent_harness": {

@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { validateVerifyCommand, runVerifyPipeline } from '../../src/tools/coding-agents/verify-command.js';
+import type { CodingAgentsInput } from '../../src/tools/coding-agents/types.js';
 
 describe('validateVerifyCommand with uv', () => {
   it('accepts uv run python -m pytest without shell chars', () => {
@@ -62,5 +63,16 @@ describe('runVerifyPipeline', () => {
     expect(res.ok).toBe(false);
     expect(res.steps[0].reason).toMatch(/outside workspaceRoot/i);
     await fs.rm(tmp, { recursive: true, force: true });
+  });
+
+  it('CodingAgentsInput accepts verifySteps', () => {
+    const input: CodingAgentsInput = {
+      goal: 'check verifySteps contract',
+      verifySteps: [
+        { label: 'no-todo', invariant: { file: 'a.py', pattern: 'TODO', maxMatches: 0 } },
+      ],
+    };
+    expect(input.verifySteps).toHaveLength(1);
+    expect(input.verifySteps?.[0].label).toBe('no-todo');
   });
 });

@@ -70,6 +70,8 @@ export interface TaskItem {
   log?: string[];
 }
 
+import type { VerifyStep } from './verify-command.js';
+
 export interface CodingAgentsInput {
   goal: string;
   workspaceRoot?: string;
@@ -109,6 +111,8 @@ export interface CodingAgentsInput {
    * syntax; see tools/coding-agents/verify-command.ts.
    */
   verifyCommand?: string;
+  /** Structured multi-step verification pipeline (commands + invariants). Takes precedence over verifyCommand when set. */
+  verifySteps?: VerifyStep[];
   /** @internal set by runSteps on steps that must not run the check yet: its tests are still shown to the editor as the specification. */
   specCommand?: string;
   /**
@@ -220,6 +224,8 @@ export interface CodingAgentsResult {
     baselineFailedCases?: string[];
     baselineBrief?: string;
     durationMs: number;
+    /** Path to JSONL step log when verifySteps was used. */
+    logFilePath?: string;
   };
   /** undo_file: whether the previous version was restored to disk. */
   restored?: boolean;
