@@ -172,8 +172,9 @@ export const MODEL_METADATA: Record<string, ModelMetadata> = {
     'xingchen-agi/xing4.0-29b-a4b:free': { capability: 0.88, contextWindow: 262144, isReasoning: true, isCoder: true },
     // NVIDIA Nemotron 3.5 Super VL: GPQA-Diamond 89.5, CharXiv-RQ 80.8, MathVision 78.2, Terminal-Bench 2.1 ~61-67 (NVIDIA-reported; sources disagree). Same tier as the 120B-A12B entry above.
     'nvidia/nemotron-3.5-super-vl:free': { capability: 0.93, contextWindow: 500000, isVision: true, isReasoning: true },
-    'thinkingmachines/inkling-2-small': { capability: 0.88, contextWindow: 128000, isReasoning: true, isCoder: true },
-    'thinkingmachines/inkling-2-mini': { capability: 0.84, contextWindow: 128000, isReasoning: true },
+    // Thinking Machines Inkling 2 (1M ctx multimodal MoE; Small=594B/17B active AA=31, Mini=26.4B/3.4B looped SWE-bench=79.2%)
+    'thinkingmachines/inkling-2-small': { capability: 0.94, contextWindow: 1000000, isVision: true, isReasoning: true, isCoder: true },
+    'thinkingmachines/inkling-2-mini': { capability: 0.89, contextWindow: 1000000, isVision: true, isReasoning: true, isCoder: true },
     'nvidia/ising-calibration-1-35b-a3b': { capability: 0.86, contextWindow: 64000, isVision: true },
     'nvidia/ising-calibration-1.5-31b': { capability: 0.90, contextWindow: 128000, isVision: true, isReasoning: true },
     '@cf/zai-org/glm-4.7-flash': { capability: 0.86, contextWindow: 128000 },
@@ -225,6 +226,21 @@ export const MODEL_METADATA: Record<string, ModelMetadata> = {
     'Qwen3.8-27B': { capability: 0.90, contextWindow: 262144, isVision: true, isCoder: true },
     'Qwen3.6-27B': { capability: 0.88, contextWindow: 262144, isVision: true },
     'Qwen3.5-9B': { capability: 0.80, contextWindow: 262144, isVision: true },
+
+    // Inpherio Free Tier (100 RPD shared, ~4K prompt cap, 10/hr per model)
+    'qwen3.5:2b': { capability: 0.78, contextWindow: 4096, isReasoning: true },
+    'functiongemma:latest': { capability: 0.74, contextWindow: 4096 },
+    'qwen3.5:0.8b': { capability: 0.68, contextWindow: 4096 },
+    'granite3.3:2b': { capability: 0.75, contextWindow: 4096, isReasoning: true },
+    'smollm2:360m': { capability: 0.55, contextWindow: 4096 },
+    'qwen2.5:0.5b': { capability: 0.58, contextWindow: 4096 },
+    'qwen3:0.6b': { capability: 0.65, contextWindow: 4096, isReasoning: true },
+    'llama3.2:1b': { capability: 0.68, contextWindow: 4096 },
+    'falcon3:1b': { capability: 0.66, contextWindow: 4096 },
+    'sileader/qwen3guard:0.6b': { capability: 0.72, contextWindow: 4096 },
+    'granite3-guardian:2b': { capability: 0.76, contextWindow: 4096 },
+    'llama-guard3:1b': { capability: 0.74, contextWindow: 4096 },
+    'shieldgemma:2b': { capability: 0.74, contextWindow: 4096 },
     'Qwen2.5-VL-72B-Instruct': { capability: 0.90, contextWindow: 32768, isVision: true },
     'Mistral-Small-3.2-24B-Instruct-2506': { capability: 0.84, contextWindow: 128000, isVision: true },
     'Mistral-Nemo-Instruct-2407': { capability: 0.80, contextWindow: 118000 },
