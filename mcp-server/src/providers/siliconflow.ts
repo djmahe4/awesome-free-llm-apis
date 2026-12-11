@@ -9,7 +9,6 @@ export class SiliconFlowProvider extends BaseProvider {
     envVar = 'SILICONFLOW_API_KEY';
     rateLimits: RateLimits = { rpm: 1000 };
     models: ProviderModel[] = [
-        { id: 'XingChenAGI/Xing4.0-29B', name: 'Xing 4.0 29B' },
         { id: 'Qwen/Qwen2.5-72B-Instruct', name: 'Qwen 2.5 72B Instruct' },
         { id: 'Qwen/Qwen2.5-7B-Instruct', name: 'Qwen 2.5 7B Instruct' },
         { id: 'deepseek-ai/DeepSeek-V3', name: 'DeepSeek V3' },
