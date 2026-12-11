@@ -482,7 +482,11 @@ async function runCodingAgentsPipeline(input: CodingAgentsInput, sessionId: stri
     // ── Step 1b: Check assumptions with bounded context ─────────────
     {
       const settings = loadCodingAgentsSettings(workspaceRoot);
-      const primaryPropose = settings.hypothesisModel ? modelProposer(workspaceRoot, sessionId) : undefined;
+      const hypothesisModelOpts = {
+        allowCloudFallback: input.allowCloudFallback ?? settings.allowCloudFallback,
+        model: input.model,
+      };
+      const primaryPropose = settings.hypothesisModel ? modelProposer(workspaceRoot, sessionId, hypothesisModelOpts) : undefined;
       // Real large change zone: 3+ target files OR high blast-radius hub (3+ direct callers)
       const isLargeChangeZone = Boolean((effectiveTargetFiles && effectiveTargetFiles.length >= 3) || (directCallers.size >= 3));
       const shouldRunValidator = settings.subagentValidation || (settings.hypothesisGate !== 'off' && isLargeChangeZone);
@@ -535,7 +539,7 @@ async function runCodingAgentsPipeline(input: CodingAgentsInput, sessionId: stri
       const gate = await runHypothesisGate({
         mode: resolveGateMode(workspaceRoot), goal: activeGoal, files: validationFiles,
         targetFiles: effectiveTargetFiles, tasks: nextPendingTask ? [nextPendingTask] : undefined, workspaceRoot,
-        ...(composedPropose ? { propose: composedPropose, revise: modelReviser(workspaceRoot, sessionId) } : {}),
+        ...(composedPropose ? { propose: composedPropose, revise: modelReviser(workspaceRoot, sessionId, hypothesisModelOpts) } : {}),
       });
       if (gate.replanned) {
         activeGoal = gate.goal;
