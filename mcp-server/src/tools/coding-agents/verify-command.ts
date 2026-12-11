@@ -1,6 +1,9 @@
 import { loadCodingAgentsSettings, isSkippedTest } from './settings.js';
 import { spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { withApiTrap } from './api-trap.js';
+import { caTrace } from './trace.js';
 
 /**
  * Behavioural gate for coding_agents: a caller-supplied check (normally a test run) that must still
@@ -224,4 +227,127 @@ export interface VerifyPipelineResult {
   outputTail: string;
   durationMs: number;
   logFilePath?: string;
+}
+
+function resolveSafeCwd(workspaceRoot: string, relCwd?: string): { ok: true; cwd: string } | { ok: false; reason: string } {
+  const root = path.resolve(workspaceRoot);
+  if (!relCwd || relCwd === '.') return { ok: true, cwd: root };
+  const target = path.resolve(root, relCwd);
+  const rel = path.relative(root, target);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) {
+    return { ok: false, reason: `cwd "${relCwd}" resolves outside workspaceRoot` };
+  }
+  return { ok: true, cwd: target };
+}
+
+export async function runVerifyPipeline(
+  steps: VerifyStep[],
+  workspaceRoot: string,
+  opts: { logDir?: string; sessionId?: string } = {},
+): Promise<VerifyPipelineResult> {
+  const started = Date.now();
+  const logs: VerifyStepLog[] = [];
+  const allFailed: string[] = [];
+  let allOk = true;
+
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i];
+    const label = step.label || `step-${i + 1}`;
+    const cwdCheck = resolveSafeCwd(workspaceRoot, step.cwd);
+    if (!cwdCheck.ok) {
+      allOk = false;
+      logs.push({ label, cwd: step.cwd || '.', ok: false, exitCode: null, durationMs: 0, failedCases: [], outputTail: '', reason: cwdCheck.reason });
+      caTrace('verify_step_rejected', `${label}: ${cwdCheck.reason}`);
+      break;
+    }
+
+    const stepCwd = cwdCheck.cwd;
+    if (step.invariant) {
+      const invStart = Date.now();
+      const targetPath = path.resolve(stepCwd, step.invariant.file);
+      const rel = path.relative(path.resolve(workspaceRoot), targetPath);
+      if (rel.startsWith('..') || path.isAbsolute(rel)) {
+        allOk = false;
+        logs.push({ label, cwd: stepCwd, ok: false, exitCode: null, durationMs: 0, failedCases: [], outputTail: '', reason: 'invariant file outside workspaceRoot' });
+        break;
+      }
+      let matches = 0;
+      const sampleLines: string[] = [];
+      try {
+        const content = await fs.readFile(targetPath, 'utf8');
+        const re = new RegExp(step.invariant.pattern);
+        const lines = content.split(/\r?\n/);
+        for (let ln = 0; ln < lines.length; ln++) {
+          if (re.test(lines[ln])) {
+            matches++;
+            if (sampleLines.length < 10) sampleLines.push(`L${ln + 1}: ${lines[ln].trim()}`);
+          }
+        }
+      } catch (err: any) {
+        allOk = false;
+        logs.push({ label, cwd: stepCwd, ok: false, exitCode: null, durationMs: Date.now() - invStart, failedCases: [], outputTail: err.message, reason: `failed to read ${step.invariant.file}` });
+        break;
+      }
+      const maxMatches = step.invariant.maxMatches ?? 0;
+      const ok = matches <= maxMatches;
+      if (!ok) allOk = false;
+      logs.push({
+        label,
+        cwd: stepCwd,
+        ok,
+        exitCode: ok ? 0 : 1,
+        durationMs: Date.now() - invStart,
+        invariantMatches: matches,
+        failedCases: ok ? [] : [`invariant:${label} (${matches} > ${maxMatches})`],
+        outputTail: sampleLines.join('\n'),
+      });
+      caTrace('verify_invariant', `${label} matches=${matches} max=${maxMatches} ok=${ok}`);
+      if (!ok) break;
+    }
+
+    if (step.command) {
+      const res = await runVerifyCommand(step.command, stepCwd, { timeoutMs: step.timeoutMs });
+      let filteredMatches: string[] | undefined;
+      if (step.outputFilterRegex) {
+        const re = new RegExp(step.outputFilterRegex);
+        filteredMatches = res.outputTail.split(/\r?\n/).filter(l => re.test(l));
+      }
+      if (!res.ok) allOk = false;
+      for (const f of res.failedCases) {
+        if (!allFailed.includes(f) && allFailed.length < MAX_FAILED_CASES) allFailed.push(f);
+      }
+      logs.push({
+        label,
+        cwd: stepCwd,
+        command: step.command,
+        ok: res.ok,
+        exitCode: res.exitCode,
+        durationMs: res.durationMs,
+        filteredMatches,
+        failedCases: res.failedCases,
+        outputTail: res.outputTail,
+        reason: res.reason,
+      });
+      caTrace('verify_step', `${label} ok=${res.ok} exit=${res.exitCode} ms=${res.durationMs}`);
+      if (!res.ok) break;
+    }
+  }
+
+  let logFilePath: string | undefined;
+  const logDir = opts.logDir ?? path.join(workspaceRoot, '.free-llm-mcp', 'verify-logs');
+  try {
+    await fs.mkdir(logDir, { recursive: true });
+    logFilePath = path.join(logDir, `${opts.sessionId || 'verify'}-${Date.now()}.jsonl`);
+    const lines = logs.map(l => JSON.stringify({ ts: new Date().toISOString(), ...l })).join('\n') + '\n';
+    await fs.writeFile(logFilePath, lines, 'utf8');
+  } catch { /* logging must not fail verification */ }
+
+  return {
+    ok: allOk,
+    steps: logs,
+    failedCases: allFailed,
+    outputTail: logs[logs.length - 1]?.outputTail ?? '',
+    durationMs: Date.now() - started,
+    logFilePath,
+  };
 }

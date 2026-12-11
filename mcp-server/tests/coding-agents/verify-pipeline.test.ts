@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { validateVerifyCommand } from '../../src/tools/coding-agents/verify-command.js';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { validateVerifyCommand, runVerifyPipeline } from '../../src/tools/coding-agents/verify-command.js';
 
 describe('validateVerifyCommand with uv', () => {
   it('accepts uv run python -m pytest without shell chars', () => {
@@ -21,5 +24,43 @@ describe('validateVerifyCommand with uv', () => {
   it('rejects shell pipes and chaining in single verifyCommand', () => {
     const res = validateVerifyCommand('pytest tests/ | grep FAILED');
     expect(res.ok).toBe(false);
+  });
+});
+
+describe('runVerifyPipeline', () => {
+  it('enforces invariant maxMatches=0 (grep -c equivalent) and writes JSONL log', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'ca-verify-'));
+    const target = path.join(tmp, 'sample.py');
+    await fs.writeFile(target, 'assert True\n# _replace if False\n', 'utf8');
+
+    const failRes = await runVerifyPipeline(
+      [{ label: 'no-replace-if-false', invariant: { file: 'sample.py', pattern: '_replace if False', maxMatches: 0 } }],
+      tmp,
+      { logDir: path.join(tmp, 'logs') },
+    );
+    expect(failRes.ok).toBe(false);
+    expect(failRes.steps[0].invariantMatches).toBe(1);
+    expect(failRes.logFilePath).toBeTruthy();
+
+    await fs.writeFile(target, 'assert True\n', 'utf8');
+    const passRes = await runVerifyPipeline(
+      [{ label: 'no-replace-if-false', invariant: { file: 'sample.py', pattern: '_replace if False', maxMatches: 0 } }],
+      tmp,
+      { logDir: path.join(tmp, 'logs') },
+    );
+    expect(passRes.ok).toBe(true);
+    expect(passRes.steps[0].invariantMatches).toBe(0);
+    await fs.rm(tmp, { recursive: true, force: true });
+  });
+
+  it('rejects cwd escaping workspaceRoot', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'ca-verify-cwd-'));
+    const res = await runVerifyPipeline(
+      [{ label: 'escape', cwd: '../../etc', invariant: { file: 'x.py', pattern: 'a' } }],
+      tmp,
+    );
+    expect(res.ok).toBe(false);
+    expect(res.steps[0].reason).toMatch(/outside workspaceRoot/i);
+    await fs.rm(tmp, { recursive: true, force: true });
   });
 });
