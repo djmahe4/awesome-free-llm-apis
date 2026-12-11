@@ -244,6 +244,13 @@ export const MODEL_METADATA: Record<string, ModelMetadata> = {
     // Typed-Decision Models (Ollama Laya / NVIDIA /v1/decisions / Inpherio /v1/systemone)
     'perplexity-ai/pplx-decider-v1.3': { capability: 0.90, contextWindow: 16384 },
     'd3:2b': { capability: 0.85, contextWindow: 4096 },
+
+    // Gemini Live Voice Models (handled via GeminiProvider.voiceChat / voice_tool, not TextRouterMiddleware)
+    'gemini-live-2.5-flash-preview': { capability: 0.85, contextWindow: 128000, isAudio: true },
+    'gemini-3.1-flash-live-preview': { capability: 0.88, contextWindow: 128000, isAudio: true },
+    'gemini-3.8-live': { capability: 0.90, contextWindow: 128000, isAudio: true },
+    'gemini-3.8-live-extended-thinking': { capability: 0.92, contextWindow: 128000, isAudio: true, isReasoning: true },
+    'gemini-4-live': { capability: 0.94, contextWindow: 128000, isAudio: true },
     'Qwen2.5-VL-72B-Instruct': { capability: 0.90, contextWindow: 32768, isVision: true },
     'Mistral-Small-3.2-24B-Instruct-2506': { capability: 0.84, contextWindow: 128000, isVision: true },
     'Mistral-Nemo-Instruct-2407': { capability: 0.80, contextWindow: 118000 },
