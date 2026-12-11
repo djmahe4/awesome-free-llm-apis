@@ -31,6 +31,7 @@ export interface ChatRequest {
   // resolvePdfRef() indexes into the wiki fire-and-forget on every pdf:// reference,
   // independent of `agentic` and of this gate (see memory/pdf-wiki.ts).
   skipIndexing?: boolean;
+  offlineOnly?: boolean;
 }
 
 export interface ChatResponse {
@@ -85,4 +86,23 @@ export interface Provider {
   getPenaltyScore(): number;
   recordFailure(status: number): void;
   getUsageStats(): { requestCountMinute: number; requestCountDay: number };
+}
+
+export interface VoiceChatRequest {
+  question: string;
+  model?: string;           // defaults to 'gemini-3.8-live'
+  systemInstruction?: string;
+  listenSeconds?: number;   // defaults to 25
+  voice?: string;           // defaults to 'Kore'
+  resumeHandle?: string;
+  audioFile?: string;
+  signal?: AbortSignal;
+}
+
+export interface VoiceChatResult {
+  question: string;
+  userTranscript: string;
+  modelTranscript: string;
+  interrupted: boolean;
+  resumeHandle?: string;
 }

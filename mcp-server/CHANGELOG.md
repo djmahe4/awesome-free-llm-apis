@@ -24,6 +24,19 @@
 - **Zero Vulnerabilities**: Ran `npm audit fix` (0 vulnerabilities across 546 packages).
 - **Pre-commit Hook**: Installed `pre-commit` in system Python for full automated pre-commit verification.
 
+## Next updates
+- coding agents to support runs like `cd /c/dev/AVST-v1-combination-proof/ctf-katana && python - <<'EOF'
+p='tests/test_dependency_reconcile_v1_04d.py'; L=open(p,encoding='utf-8').read().split('\n')
+assert L[220].lstrip().startswith('assert r.status') and L[275].lstrip().startswith('((_dist')
+L[220:222]=['    assert r.status == R.REFUSED and [(f.code, f.subject) for f in r.findings] == [("internal_import_unresolved", "pkg.util.missing")]']
+i=[n for n,l in enumerate(L) if '_replace if False' in l][0]
+L[i:i+2]=['    ((DM.Distribution(A, "2.0.0", ("fixa",), "avst_fixture_a-1.0.0-py3-none-any.whl", "0" * 64, ">=3.8", ("py3", "none", "any"), ()),), "wheel_identity_mismatch"),']
+open(p,'w',encoding='utf-8',newline='').write('\n'.join(L))
+EOF
+grep -c "_replace if False\| or \\\\$" tests/test_dependency_reconcile_v1_04d.py; uv run --project . --extra dev python -m pytest tests/test_dependency_reconcile_v1_04d.py tests/test_dependency_manifest_v1_04d.py tests/test_grounding_v1_04c.py -q -p no:cacheprovider -rsx 2>&1 | grep -E "[0-9]+ (passed|failed)|SKIPPED|XFAIL|FAILED|^E "`
+with loging and checks.
+- voice_tool
+
 ## v1.1.3 – Reverse Engineering Engine, Multi-Modal Learning Workbench, Real-Time Agent Harness & Full Verification Pipeline (November 2026)
 
 ### 🚀 Highlights

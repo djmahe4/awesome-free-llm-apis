@@ -49,6 +49,7 @@
     "multer": "^2.2.0",
     "node-fetch": "^3.3.2",
     "node-localstorage": "^3.0.5",
+    "node-record-lpcm16": "^1.0.1",
     "quickjs-emscripten": "^0.29.0",
     "remark": "^15.0.1",
     "remark-parse": "^11.0.0",

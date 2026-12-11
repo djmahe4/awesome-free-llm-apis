@@ -1,0 +1,8 @@
+# Phase 1: Voice tool audio I/O dependencies
+sounddevice>=0.4.6
+soundfile>=0.12.1
+numpy>=1.26.0
+
+# Phase 2: Offline STT/TTS stubs (uncomment when implementing Phase 2)
+# faster-whisper>=1.1.0
+# kokoro-onnx>=0.4.0
