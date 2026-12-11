@@ -6,9 +6,9 @@ Third-party platforms that host open-weight models from various sources.
 
 ## AxForge 🇮🇪
 
-Permanent free tier, no credit card required: 3M tokens every 30 days, shared across models. Open models hosted in the EU (Stockholm, Sweden). OpenAI SDK-compatible.
+Permanent free tier: 3M tokens every 30 days, shared across models, after a card check (nothing charged). Open models hosted in the EU (Stockholm, Sweden). OpenAI SDK-compatible.
 
-**Notes:** AxForge's free tier: every account gets 3M tokens every 30 days, counted across all its serverless models, with no credit card ([pricing](https://axforge.ai/pricing/)). After that, calls are paid from a prepaid balance. `qwen3.8-27b` serves up to 16 concurrent sequences, then requests queue. Hosted on AxForge's own hardware in Stockholm, Sweden; prompts and completions are not stored, not logged and never used for training.
+**Notes:** AxForge's free tier: every new account gets 3M tokens every 30 days, counted across all its serverless models, after a card check: a card is required but nothing is charged ([pricing](https://axforge.ai/pricing/)). After that, calls are paid from a prepaid balance. `qwen3.8-27b` serves up to 16 concurrent sequences, then requests queue. Hosted on AxForge's own hardware in Stockholm, Sweden; prompts and completions are not stored, not logged and never used for training.
 
 **Get a key:** https://console.axforge.ai/
 
@@ -224,6 +224,59 @@ curl -s https://api.groq.com/openai/v1/chat/completions \
 
 ---
 
+## Inpherio 🇬🇧
+
+Permanent free tier, no credit card: any account with a verified email can call the models marked Free*, up to 100 free calls a day across them. A UK marketplace where independent hosts serve open models on their own GPUs and Macs. OpenAI SDK-compatible.
+
+**Notes:** Inpherio's free use: an account needs a verified email address; no card or credit. Each free model has its own hourly limit, and there are up to 100 free calls a day across all free models plus a daily token allowance, one free request at a time; free calls also cap the reply and prompt length. The per-model limits are listed on the [free models page](https://inpherio.co.uk/free-models) ([terms](https://inpherio.co.uk/free-terms)). Past a limit a call is billed at the model's listed price if the account has credit, and refused otherwise. Every free request is screened by a safety classifier first. Requests run on independent hosts' machines, so free models can be busy or briefly unavailable, and which models are free can change.
+
+**Get a key:** https://inpherio.co.uk/register
+
+**OpenAI-compatible base URL:** `https://inpherio.co.uk/v1`
+
+### Models
+
+| Model ID | Context | Modality | Rate limit |
+| --- | --- | --- | --- |
+| `qwen3.5:2b` | 262K | Text + Vision | 30 requests/hour, 100 RPD (shared) |
+| `qwen3.5:0.8b` | 262K | Text + Vision | 30 requests/hour, 100 RPD (shared) |
+| `granite3.3:2b` | 131K | Text | 15 requests/hour, 100 RPD (shared) |
+
+### Environment variable
+
+```bash
+export INPHERIO_API_KEY="your-key-here"
+```
+
+### Usage example
+
+```python
+import os
+from openai import OpenAI
+
+client = OpenAI(
+    api_key=os.environ["INPHERIO_API_KEY"],
+    base_url="https://inpherio.co.uk/v1",
+)
+
+response = client.chat.completions.create(
+    model="qwen3.5:2b",
+    messages=[{"role": "user", "content": "Say hello in one sentence."}],
+)
+print(response.choices[0].message.content)
+```
+
+### Quick test
+
+```bash
+curl -s https://inpherio.co.uk/v1/chat/completions \
+  -H "Authorization: Bearer $INPHERIO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "qwen3.5:2b", "messages": [{"role": "user", "content": "Say hello"}]}'
+```
+
+---
+
 ## Kilo Code 🇺🇸
 
 Free models with no credit card and no API key required. `kilo-auto/free` auto-router dynamically routes to models in the free pool.
@@ -296,7 +349,6 @@ API gateway whose `turbo` models answer with no key and no account. LLM7 no long
 | Model ID | Context | Modality | Rate limit |
 | --- | --- | --- | --- |
 | `gpt-oss:20b` | 128K | Text | Not published |
-| `codestral-latest` | 32K | Text | Not published |
 
 ### Environment variable
 
@@ -455,7 +507,6 @@ curl -s https://integrate.api.nvidia.com/v1/chat/completions \
 | `google/gemma-4-31b-it:free` | 262K | Text + Image + Video | 20 RPM, 50 RPD |
 | `nvidia/nemotron-3.5-lightning:free` | 1M | Text | 20 RPM, 50 RPD |
 | `nvidia/nemotron-3-ultra-550b-a55b:free` | 1M | Text | 20 RPM, 50 RPD |
-| `recursive/flint-v1.0:free` | 262K | Text | 20 RPM, 50 RPD |
 | `nvidia/nemotron-3.5-super-vl:free` | 1M | Text + Image + Video | 20 RPM, 50 RPD |
 | `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` | 256K | Text + Image + Audio + Video | 20 RPM, 50 RPD |
 
@@ -624,7 +675,6 @@ Permanently free models, no credit card required. Identity verification required
 | Model ID | Context | Modality | Rate limit |
 | --- | --- | --- | --- |
 | `tencent/Hunyuan-MT-7B` | — | Text | — |
-| `XingChenAGI/Xing4.0-29B` | — | Text | — |
 
 ### Environment variable
 
