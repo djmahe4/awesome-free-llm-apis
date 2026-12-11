@@ -539,7 +539,8 @@ async function runCodingAgentsPipeline(input: CodingAgentsInput, sessionId: stri
       const gate = await runHypothesisGate({
         mode: resolveGateMode(workspaceRoot), goal: activeGoal, files: validationFiles,
         targetFiles: effectiveTargetFiles, tasks: nextPendingTask ? [nextPendingTask] : undefined, workspaceRoot,
-        ...(composedPropose ? { propose: composedPropose, revise: modelReviser(workspaceRoot, sessionId, hypothesisModelOpts) } : {}),
+        ...(composedPropose ? { propose: composedPropose } : {}),
+        ...(settings.hypothesisModel ? { revise: modelReviser(workspaceRoot, sessionId, hypothesisModelOpts) } : {}),
       });
       if (gate.replanned) {
         activeGoal = gate.goal;

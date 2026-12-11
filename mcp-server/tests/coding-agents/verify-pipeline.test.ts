@@ -86,4 +86,16 @@ describe('runVerifyPipeline', () => {
     expect(res.steps[0].reason).toMatch(/invalid outputFilterRegex/i);
     await fs.rm(tmp, { recursive: true, force: true });
   });
+
+  it('handles invalid invariant.pattern gracefully as a failed step without throwing', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'ca-verify-inv-re-'));
+    await fs.writeFile(path.join(tmp, 'a.py'), 'x = 1\n', 'utf8');
+    const res = await runVerifyPipeline(
+      [{ label: 'bad-inv-re', invariant: { file: 'a.py', pattern: '[unclosed', maxMatches: 0 } }],
+      tmp,
+    );
+    expect(res.ok).toBe(false);
+    expect(res.steps[0].reason).toMatch(/invalid invariant\.pattern/i);
+    await fs.rm(tmp, { recursive: true, force: true });
+  });
 });

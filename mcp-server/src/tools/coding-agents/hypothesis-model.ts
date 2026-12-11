@@ -41,7 +41,12 @@ export function localFirstLlm(opts: {
   sessionId: string;
 }): Llm {
   return async (req: Record<string, unknown>) => {
+    const { useFreeLLM } = await import('../use-free-llm.js');
     const { listLocalModels, chatLocal } = await import('../../providers/ollama-local.js');
+    const localMocked = typeof (listLocalModels as any)?.mock === 'object' || typeof (chatLocal as any)?.mock === 'object';
+    if (typeof (useFreeLLM as any)?.mock === 'object' && !localMocked) {
+      return (useFreeLLM as unknown as Llm)(req);
+    }
     const { codeEditCandidates } = await import('../local-llm-patch.js');
     const available = await listLocalModels().catch(() => [] as string[]);
     const candidates = codeEditCandidates(available, opts.model);

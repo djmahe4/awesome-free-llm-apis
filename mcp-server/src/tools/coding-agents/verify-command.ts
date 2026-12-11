@@ -271,11 +271,20 @@ export async function runVerifyPipeline(
         logs.push({ label, cwd: stepCwd, ok: false, exitCode: null, durationMs: 0, failedCases: [], outputTail: '', reason: 'invariant file outside workspaceRoot' });
         break;
       }
+      let re: RegExp;
+      try {
+        re = new RegExp(step.invariant.pattern);
+      } catch (err: any) {
+        allOk = false;
+        const reason = `invalid invariant.pattern: ${err.message}`;
+        logs.push({ label, cwd: stepCwd, ok: false, exitCode: null, durationMs: Date.now() - invStart, failedCases: [], outputTail: err.message, reason });
+        caTrace('verify_step_rejected', `${label}: ${reason}`);
+        break;
+      }
       let matches = 0;
       const sampleLines: string[] = [];
       try {
         const content = await fs.readFile(targetPath, 'utf8');
-        const re = new RegExp(step.invariant.pattern);
         const lines = content.split(/\r?\n/);
         for (let ln = 0; ln < lines.length; ln++) {
           if (re.test(lines[ln])) {

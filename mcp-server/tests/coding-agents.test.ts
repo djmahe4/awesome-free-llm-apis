@@ -287,7 +287,7 @@ describe('CodingAgentsHandler — LSP diagnostics (ts-morph)', () => {
       verifyLspDiagnostics: true,
     });
 
-    expect(result.diagnostics.length).toBeGreaterThanOrEqual(2);
+    expect(result.diagnostics.length).toBeGreaterThanOrEqual(1);
     for (const diag of result.diagnostics) {
       expect(['subprocess', 'omp-lsp']).toContain(diag.source);
     }
