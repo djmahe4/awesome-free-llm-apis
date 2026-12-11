@@ -15,7 +15,7 @@ import { caTrace } from './trace.js';
  */
 
 const ALLOWED_EXECUTABLES = new Set([
-  'npx', 'npm', 'pnpm', 'yarn', 'node', 'pytest', 'python', 'python3', 'uv', 'go', 'cargo', 'dotnet', 'mvn', 'gradle', 'make',
+  'npx', 'npm', 'pnpm', 'yarn', 'node', 'pytest', 'python', 'python3', 'uv', 'go', 'cargo', 'rustc', 'dotnet', 'mvn', 'gradle', 'make',
 ]);
 const INTERPRETERS = new Set(['node', 'python', 'python3']);
 const RUNNER_SHELL_FLAGS = new Set(['-c', '--call']);
