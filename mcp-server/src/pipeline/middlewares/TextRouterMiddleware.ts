@@ -616,6 +616,8 @@ export class TextRouterMiddleware implements Middleware {
         if (taskType !== TaskType.Roleplaying) {
             finalTierModels = finalTierModels.filter(m => !isRoleplayingModel(m));
         }
+        // Strict isolation: live audio models must not enter text-chat fallback
+        finalTierModels = finalTierModels.filter(m => !MODEL_METADATA[m]?.isAudio);
 
         const requestedProvider = (context.request as any).provider;
         if (requestedProvider) {
@@ -726,6 +728,7 @@ export class TextRouterMiddleware implements Middleware {
             const allAvailableModels = availableProviders.flatMap(p => p.models.map(m => m.id));
             for (const mId of allAvailableModels) {
                 if (taskType !== TaskType.Roleplaying && isRoleplayingModel(mId)) continue;
+                if (MODEL_METADATA[mId]?.isAudio) continue;
                 if (!finalTierModels.includes(mId)) {
                     finalTierModels.push(mId);
                 }

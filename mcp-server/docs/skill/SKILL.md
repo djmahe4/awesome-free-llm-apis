@@ -78,7 +78,7 @@ Discipline for orchestrating multiple free LLM providers via the `@mcp:free-llm-
 nvidia       (12 models)
 pollinations (9 models)
 openrouter   (9 models)
-kilocode     (8 models)
+kilocode     (10 models)
 cloudflare   (4 models)
 huggingface  (4 models)
 runcrate     (4 models)
