@@ -17,6 +17,7 @@ import { getTokenStats } from '../tools/get-token-stats.js';
 import { validateProvider } from '../tools/validate-provider.js';
 import { indexWorkspace } from '../tools/index-workspace.js';
 import { toMarkdownResponse } from '../utils/markdown.js';
+import { formatToolResult } from '../utils/mcp-formatter.js';
 import { logToolCall } from '../utils/ChatLogger.js';
 import { WorkspaceScanner } from '../cache/workspace.js';
 import { actionEnum, renderActionDocs } from '../browser/actionSchemas.js';
@@ -1122,43 +1123,57 @@ export async function createMCPServer(): Promise<Server> {
         };
       } else if (name === 'vision_tool') {
         const result = await visionTool(args as any);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'load_skill_prompt') {
         const result = await loadSkillPrompt(args as any);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'manage_memory') {
         const input = args as unknown as Parameters<typeof manageMemory>[0];
         const result = await manageMemory(input);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'store_workspace_skill') {
         const { storeWorkspaceSkill } = await import('../tools/store-workspace-skill.js');
         const input = args as any;
         const result = await storeWorkspaceSkill(input);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'get_token_stats') {
         const result = await getTokenStats();
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'validate_provider') {
         const { providerId } = args as { providerId: string };
         const result = await validateProvider(providerId);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'index_workspace') {
         const input = args as any;
         const result = await indexWorkspace(input);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'execute_skill') {
         const input = args as any;
@@ -1170,22 +1185,26 @@ export async function createMCPServer(): Promise<Server> {
         };
       } else if (name === 'browser_tool') {
         const result = await dispatchBrowserAction(args);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
-          isError: !result.success,
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'cyber_tool') {
         const { cyberTool } = await import('../tools/cyber-tool.js');
         const result = await cyberTool(args as any);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }]
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'quantum_tool') {
         const { quantumTool } = await import('../tools/quantum-tool.js');
         const result = await quantumTool(args as any);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
-          isError: !result.success,
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'local_llm_patch') {
         const { localLlmPatch } = await import('../tools/local-llm-patch.js');
@@ -1204,23 +1223,26 @@ export async function createMCPServer(): Promise<Server> {
       } else if (name === 'agent_harness') {
         const { agentHarness } = await import('../tools/agent-harness.js');
         const result = await agentHarness(args as any);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
-          isError: result?.success === false,
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'movie_tool') {
         const { runMovieTool } = await import('../tools/movie-tool.js');
         const result = await runMovieTool(args as any);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
-          isError: !result?.success,
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'reverse_tool') {
         const { reverseTool } = await import('../tools/reverse-tool.js');
         const result = await reverseTool(args as any);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
-          isError: !result?.success,
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else {
         throw new Error(`Unknown tool: ${name}`);
