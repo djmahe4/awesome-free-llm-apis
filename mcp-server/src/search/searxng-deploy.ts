@@ -1,4 +1,4 @@
-import { execSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, existsSync, writeFileSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -6,6 +6,9 @@ import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+export const SEARXNG_CONTAINER_NAME = 'searxng-awesome-free-llm';
+export const SEARXNG_IMAGE = 'searxng/searxng';
 
 // Safe zero-dependency .env loader for CLI invocation
 try {
@@ -25,16 +28,54 @@ try {
   }
 } catch {}
 
+function isDockerAvailable(): boolean {
+  const versionCheck = spawnSync('docker', ['--version'], { stdio: 'pipe' });
+  if (versionCheck.error || versionCheck.status !== 0) {
+    return false;
+  }
+  const infoCheck = spawnSync('docker', ['info'], { stdio: 'pipe' });
+  if (infoCheck.error || infoCheck.status !== 0) {
+    return false;
+  }
+  return true;
+}
+
 /**
- * Checks if Docker is available on host, pulls `searxng/searxng`, and deploys
- * SearXNG container in the background on the port specified by SEARXNG_URL (default: 8080).
- * If Docker is unavailable (`docker --version` fails), skips silently with a warning.
+ * Checks whether a SearXNG instance responds cleanly on /healthz or /search?format=json.
+ */
+export async function isSearxngHealthy(
+  baseUrl = process.env.SEARXNG_BASE_URL || process.env.SEARXNG_URL || 'http://localhost:8080',
+  timeoutMs = 2500
+): Promise<boolean> {
+  const normalized = baseUrl.replace(/\/$/, '');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${normalized}/healthz`, {
+      signal: controller.signal,
+      headers: { Accept: 'text/plain, application/json' },
+    });
+    if (res.ok) return true;
+    const searchRes = await fetch(`${normalized}/search?q=ping&format=json`, {
+      signal: controller.signal,
+      headers: { Accept: 'application/json' },
+    });
+    return searchRes.ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Checks if Docker is available on host, ensures `searxng/searxng` image exists locally
+ * (skipping pull unless `SEARXNG_FORCE_PULL === 'true'`), and ensures the persistent
+ * SearXNG container is running on the port specified by SEARXNG_BASE_URL/SEARXNG_URL (default: 8080).
+ * If Docker is unavailable or daemon is inactive, skips cleanly and returns false.
  */
 export function ensureSearxngContainer(): boolean {
-  try {
-    spawnSync('docker', ['--version'], { stdio: 'pipe' });
-    spawnSync('docker', ['info'], { stdio: 'pipe' });
-  } catch {
+  if (!isDockerAvailable()) {
     console.error('[SearXNG Docker] Docker CLI or daemon not available/active; skipping SearXNG Docker deployment.');
     return false;
   }
@@ -47,7 +88,29 @@ export function ensureSearxngContainer(): boolean {
       if (parsed.port) port = parseInt(parsed.port, 10);
     } catch {}
 
-    const containerName = 'searxng-awesome-free-llm';
+    const containerName = SEARXNG_CONTAINER_NAME;
+
+    // Inspect existing container before recreating
+    const inspectResult = spawnSync(
+      'docker',
+      ['inspect', '-f', '{{.State.Running}}', containerName],
+      { stdio: 'pipe', encoding: 'utf-8' }
+    );
+    if (!inspectResult.error && inspectResult.status === 0) {
+      const state = String(inspectResult.stdout || '').trim().toLowerCase();
+      if (state === 'true') {
+        console.error(`[SearXNG Docker] Container ${containerName} is already running.`);
+        return true;
+      }
+      if (state === 'false') {
+        const startResult = spawnSync('docker', ['start', containerName], { stdio: 'pipe' });
+        if (!startResult.error && startResult.status === 0) {
+          console.error(`[SearXNG Docker] Started existing container ${containerName}.`);
+          return true;
+        }
+      }
+    }
+
     const searxngDir = path.resolve(process.cwd(), 'scratch/searxng-config');
     mkdirSync(searxngDir, { recursive: true });
     const settingsPath = path.resolve(searxngDir, 'settings.yml');
@@ -69,16 +132,25 @@ search:
     writeFileSync(settingsPath, settingsContent, 'utf-8');
     console.error(`[SearXNG Docker] Updated settings.yml with json format enabled at ${settingsPath}`);
 
-    // Always recreate container to ensure volume mount and settings are strictly applied
-    try {
+    // Remove stale container only if we are recreating
+    if (!inspectResult.error && inspectResult.status === 0) {
       spawnSync('docker', ['rm', '-f', containerName], { stdio: 'ignore' });
-    } catch {}
+    }
 
-    console.error('[SearXNG Docker] Pulling searxng/searxng image...');
-    const pullResult = spawnSync('docker', ['pull', 'searxng/searxng'], { stdio: 'inherit' });
-    if (pullResult.error || (pullResult.status !== null && pullResult.status !== 0)) {
-      console.warn(`[SearXNG Docker] Docker pull failed (exit code ${pullResult.status}):`, pullResult.error?.message || 'Docker pull error');
-      return false;
+    // Skip docker pull if image exists locally unless SEARXNG_FORCE_PULL === 'true'
+    const forcePull = process.env.SEARXNG_FORCE_PULL === 'true';
+    const imageInspect = spawnSync('docker', ['image', 'inspect', SEARXNG_IMAGE], { stdio: 'pipe' });
+    const hasLocalImage = !imageInspect.error && imageInspect.status === 0;
+
+    if (forcePull || !hasLocalImage) {
+      console.error(`[SearXNG Docker] Pulling ${SEARXNG_IMAGE} image...`);
+      const pullResult = spawnSync('docker', ['pull', SEARXNG_IMAGE], { stdio: 'inherit' });
+      if (pullResult.error || pullResult.status !== 0) {
+        console.warn(`[SearXNG Docker] Docker pull failed (exit code ${pullResult.status}):`, pullResult.error?.message || 'Docker pull error');
+        return false;
+      }
+    } else {
+      console.error(`[SearXNG Docker] Using local ${SEARXNG_IMAGE} image (set SEARXNG_FORCE_PULL=true to refresh).`);
     }
 
     console.error(`[SearXNG Docker] Deploying background SearXNG container on port ${port} with JSON enabled...`);
@@ -86,13 +158,14 @@ search:
     const normalizedSettingsPath = settingsPath.replace(/\\/g, '/');
     const runResult = spawnSync('docker', [
       'run', '-d',
+      '--restart', 'unless-stopped',
       '--name', containerName,
       '-v', `${normalizedSettingsPath}:/etc/searxng/settings.yml`,
       '-p', `127.0.0.1:${port}:8080`,
-      'searxng/searxng'
+      SEARXNG_IMAGE
     ], { stdio: 'inherit' });
 
-    if (runResult.error || (runResult.status !== null && runResult.status !== 0)) {
+    if (runResult.error || runResult.status !== 0) {
       console.warn(`[SearXNG Docker] Docker run failed (exit code ${runResult.status}):`, runResult.error?.message || 'Docker run error');
       return false;
     }
@@ -103,6 +176,44 @@ search:
     console.warn('[SearXNG Docker] Deployment warning:', err?.message || String(err));
     return false;
   }
+}
+
+let inFlightEnsure: Promise<boolean> | null = null;
+
+/**
+ * Single-flight async helper that checks SearXNG health and lazily starts the container once.
+ */
+export async function ensureSearxngRunningAsync(
+  baseUrl = process.env.SEARXNG_BASE_URL || process.env.SEARXNG_URL || 'http://localhost:8080'
+): Promise<boolean> {
+  if (inFlightEnsure) {
+    return inFlightEnsure;
+  }
+
+  inFlightEnsure = (async () => {
+    try {
+      if (await isSearxngHealthy(baseUrl)) {
+        return true;
+      }
+      const started = ensureSearxngContainer();
+      if (!started) {
+        return false;
+      }
+      // Wait briefly for container to come up
+      const deadline = Date.now() + 15000;
+      while (Date.now() < deadline) {
+        if (await isSearxngHealthy(baseUrl, 2000)) {
+          return true;
+        }
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+      return false;
+    } finally {
+      inFlightEnsure = null;
+    }
+  })();
+
+  return inFlightEnsure;
 }
 
 // Auto-run if executed directly via node
