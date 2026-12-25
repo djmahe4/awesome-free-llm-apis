@@ -848,6 +848,27 @@ pgRunBtn.addEventListener('click', async () => {
       let respProvider;
       let streamLatencyMs = null;
 
+      const processSseLine = (line) => {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data:')) return;
+        const payload = trimmed.slice(5).trim();
+        if (!payload || payload === '[DONE]') return;
+        let chunk = null;
+        try { chunk = JSON.parse(payload); } catch { chunk = null; }
+        if (chunk && typeof chunk === 'object') {
+          if (chunk.error) throw new Error(chunk.error);
+          if (chunk.model) respModel = chunk.model;
+          if (chunk.provider) respProvider = chunk.provider;
+          if (chunk.latencyMs != null) streamLatencyMs = chunk.latencyMs;
+          const delta = chunk.delta ?? chunk.text ?? chunk.content ?? chunk.token ?? '';
+          if (typeof delta === 'string' && delta) fullText += delta;
+        } else {
+          fullText += payload;
+        }
+        bubbleEl.textContent = fullText;
+        scrollChatBottom();
+      };
+
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -855,24 +876,14 @@ pgRunBtn.addEventListener('click', async () => {
         const lines = buffer.split(/\r?\n/);
         buffer = lines.pop() || '';
         for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed.startsWith('data:')) continue;
-          const payload = trimmed.slice(5).trim();
-          if (!payload || payload === '[DONE]') continue;
-          let chunk = null;
-          try { chunk = JSON.parse(payload); } catch { chunk = null; }
-          if (chunk && typeof chunk === 'object') {
-            if (chunk.error) throw new Error(chunk.error);
-            if (chunk.model) respModel = chunk.model;
-            if (chunk.provider) respProvider = chunk.provider;
-            if (chunk.latencyMs != null) streamLatencyMs = chunk.latencyMs;
-            const delta = chunk.delta ?? chunk.text ?? chunk.content ?? chunk.token ?? '';
-            if (typeof delta === 'string' && delta) fullText += delta;
-          } else {
-            fullText += payload;
-          }
-          bubbleEl.textContent = fullText;
-          scrollChatBottom();
+          processSseLine(line);
+        }
+      }
+
+      buffer += decoder.decode();
+      if (buffer.trim()) {
+        for (const line of buffer.split(/\r?\n/)) {
+          processSseLine(line);
         }
       }
 

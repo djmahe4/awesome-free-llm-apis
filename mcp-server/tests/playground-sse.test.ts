@@ -20,6 +20,12 @@ describe('Playground SSE streaming', () => {
     expect(source).toContain('bubbleEl.textContent = fullText');
   });
 
+  it('flushes trailing TextDecoder state and unterminated data: lines after stream ends', () => {
+    expect(source).toContain('buffer += decoder.decode();');
+    expect(source).toContain('if (buffer.trim())');
+    expect(source).toContain('processSseLine(line)');
+  });
+
   it('falls back to r.json() for non-streaming tools or non-SSE responses', () => {
     expect(source).toContain('const data = await r.json()');
     expect(source).toContain('replaceSpinnerWithResponse(');
