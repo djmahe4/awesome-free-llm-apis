@@ -51,6 +51,7 @@ export interface LoadSkillPromptInput {
 export interface LoadSkillPromptResult {
   success: boolean;
   skills?: { name: string, description: string }[];
+  suggestions?: { name: string, description: string }[];
   filePath?: string;
   error?: string;
   skill?: string;
@@ -202,7 +203,11 @@ async function loadHermesSkillPrompt(input: LoadSkillPromptInput): Promise<LoadS
     if (!found) {
       const keywords = name.split(/\s+/).filter(Boolean);
       const results = await searchHermesSkills(keywords);
-      return { success: true, skills: results.map(s => ({ name: s.name, description: s.description })) };
+      return {
+        success: false,
+        error: `Skill "${name}" not found`,
+        suggestions: results.map(s => ({ name: s.name, description: s.description })),
+      };
     }
 
     const loaded = await loadHermesSkillContent(found.id);
@@ -351,11 +356,19 @@ export async function loadSkillPrompt(input: LoadSkillPromptInput): Promise<Load
         const keywords = name.split(/\s+/).filter(k => k.length > 0);
         const results = await searchSkills(keywords, configDir);
         if (results.length > 0) {
-          return { success: true, skills: results };
+          return {
+            success: false,
+            error: `Skill "${name}" not found`,
+            suggestions: results,
+          };
         }
         // Fallback to Hermes search if local index search yields no results
         const hermesResults = await searchHermesSkills(keywords);
-        return { success: true, skills: hermesResults.map(s => ({ name: s.name, description: s.description })) };
+        return {
+          success: false,
+          error: `Skill "${name}" not found`,
+          suggestions: hermesResults.map(s => ({ name: s.name, description: s.description })),
+        };
       }
 
       // The id comes from a remote index: it becomes a folder name, so it must be a plain slug.

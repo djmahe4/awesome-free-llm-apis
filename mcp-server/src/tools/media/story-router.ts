@@ -63,5 +63,5 @@ Target Scene / Conflict: ${input.scene || 'Opening scene establishing the core c
     return resp.choices?.[0]?.message?.content?.trim() || '';
   }
 
-  return `[SCENE: ${input.scene || 'ESTABLISHING'}]\n[VISUAL: Cinematic opening based on premise: ${input.premise}]\nNARRATOR: The story unfolds.`;
+  throw new Error('No story generation provider available (aionlabs and groq are unavailable or returned empty output).');
 }

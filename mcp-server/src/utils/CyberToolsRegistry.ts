@@ -61,7 +61,7 @@ private static DEFAULT_REGISTRY: CyberToolsRegistryMap = {
         nmap: { url: 'https://github.com/nmap/nmap', urlType: 'github', category: 'security' },
         gobuster: { url: 'https://github.com/OJ/gobuster', urlType: 'github', category: 'security' },
         ffuf: { url: 'https://github.com/ffuf/ffuf', urlType: 'github', category: 'security' },
-        nikto: { url: 'https://github.com/sulli/nikto', urlType: 'github', category: 'security' },
+        nikto: { url: 'https://github.com/sullo/nikto', urlType: 'github', category: 'security' },
         hydra: { url: 'https://github.com/vanhauser-thc/thc-hydra', urlType: 'github', category: 'security' }
     };
 
@@ -202,6 +202,12 @@ private static DEFAULT_REGISTRY: CyberToolsRegistryMap = {
                     // Merge user entries, supporting both flat ("tool": "url") and nested ("tool": {"url": "...", "urlType": "...", "category": "cat"}) formats
                     for (const [toolName, entry] of Object.entries(entered)) {
                         const lowerName = toolName.toLowerCase();
+                        const entryUrl = typeof entry === 'string'
+                            ? entry
+                            : (entry as { url?: string } | null)?.url || '';
+                        if (this.isTestDebris(lowerName, entryUrl)) {
+                            continue;
+                        }
                         if (typeof entry === 'string') {
                           // Flat format: "tool": "https://...", auto-detect urlType from URL
                           parsed[lowerName] = {
@@ -214,7 +220,7 @@ private static DEFAULT_REGISTRY: CyberToolsRegistryMap = {
                           const typedEntry = entry as { url?: string; urlType?: CyberToolsURLType; category?: CyberToolsRegistryCategory };
                           parsed[lowerName] = {
                             url: typedEntry.url || '',
-                            urlType: typedEntry.urlType || this.detectUrlType(''),
+                            urlType: typedEntry.urlType || this.detectUrlType(typedEntry.url || ''),
                             category: typedEntry.category || (lowerName in this.DEFAULT_REGISTRY ? 'security' : 'other')
                           };
                         }

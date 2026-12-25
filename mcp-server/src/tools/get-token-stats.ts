@@ -21,8 +21,8 @@ export async function getTokenStats() {
         // Merge live memory accumulation with persisted local stats
         const localTotalRequests = Math.max(live.localTotalRequests || 0, diskProv.localTotalRequests || 0);
         const localTotalTokens = Math.max(live.localTotalTokens || 0, diskProv.localTotalTokens || 0);
-        const dailyTotalRequests = live.dailyTotalRequests !== undefined ? live.dailyTotalRequests : (diskState?.dailyTotalRequests || 0);
-        const dailyTotalTokens = live.dailyTotalTokens !== undefined ? live.dailyTotalTokens : (diskState?.dailyTotalTokens || 0);
+        const dailyTotalRequests = live.dailyTotalRequests ?? diskProv.dailyTotalRequests ?? null;
+        const dailyTotalTokens = live.dailyTotalTokens ?? diskProv.dailyTotalTokens ?? null;
 
         return {
             id: p.id,
@@ -30,8 +30,8 @@ export async function getTokenStats() {
             isAvailable: p.isAvailable(),
             rateLimits: p.rateLimits,
             usage: {
-                requests: live.remainingRequests ?? diskProv.remainingRequests ?? '?',
-                tokens: live.remainingTokens ?? diskProv.remainingTokens ?? '?',
+                requests: live.remainingRequests ?? diskProv.remainingRequests ?? null,
+                tokens: live.remainingTokens ?? diskProv.remainingTokens ?? null,
                 localTotalRequests,
                 localTotalTokens,
                 dailyTotalRequests,
