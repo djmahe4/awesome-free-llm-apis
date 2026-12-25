@@ -819,41 +819,111 @@ pgRunBtn.addEventListener('click', async () => {
   }, 800);
 
   try {
-    const r    = await fetch('/api/tool', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ tool: activeTool.id, params }) });
-    const data = await r.json();
-    const latencyMs = data.latencyMs ?? null;
-    const replyTs   = Date.now();
+    const isStreamingTool = activeTool.id === 'use_free_llm';
+    const reqBody = { tool: activeTool.id, params };
+    if (isStreamingTool) reqBody.stream = true;
+    const r = await fetch('/api/tool', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(reqBody) });
+    const contentType = r.headers?.get?.('content-type') || '';
+    const replyTs = Date.now();
 
-    if (data.ok === false || !r.ok) {
-      const errMsg = data.error || 'Unknown error';
-      const errTurn = { role: 'error', tool: activeTool.id, content: errMsg, ts: replyTs, workspaceRoot: ws || undefined };
-      chatHistory.push(errTurn);
-      saveTurn(activeSessionId, errTurn);
-      spinnerEl.replaceWith(addErrorBubbleEl(errMsg, activeTool.id, replyTs));
-      pgStatus.textContent = '✗ Failed'; pgStatus.style.color = 'var(--accent-red)';
-    } else {
-      const html    = await renderResponse(data);
-      const rawText = (data.result ?? data);
-      const nestedText = rawText?.content ?? rawText?.response;
-      const content = typeof rawText === 'string' ? rawText
-        : (typeof nestedText === 'string' ? nestedText : JSON.stringify(rawText, null, 2));
-      const respModel = data.result?.model;
-      const respProvider = data.result?.provider;
-      const assistantTurn = { role: 'assistant', tool: activeTool.id, content, latencyMs, ts: replyTs, model: respModel, provider: respProvider, workspaceRoot: ws || undefined };
+    if (isStreamingTool && contentType.includes('text/event-stream') && r.body && typeof r.body.getReader === 'function') {
+      const startMs = Date.now();
+      const streamDiv = document.createElement('div');
+      streamDiv.className = 'chat-msg assistant';
+      const bubbleEl = document.createElement('div');
+      bubbleEl.className = 'chat-bubble';
+      const metaEl = document.createElement('div');
+      metaEl.className = 'chat-meta';
+      metaEl.innerHTML = `<span>${esc(activeTool.id)}</span><span>${new Date(replyTs).toLocaleTimeString()}</span><button class="chat-copy-btn">Copy</button>`;
+      streamDiv.appendChild(bubbleEl);
+      streamDiv.appendChild(metaEl);
+      spinnerEl.replaceWith(streamDiv);
+      spinnerEl = streamDiv;
+
+      const reader = r.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let fullText = '';
+      let respModel;
+      let respProvider;
+      let streamLatencyMs = null;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split(/\r?\n/);
+        buffer = lines.pop() || '';
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith('data:')) continue;
+          const payload = trimmed.slice(5).trim();
+          if (!payload || payload === '[DONE]') continue;
+          let chunk = null;
+          try { chunk = JSON.parse(payload); } catch { chunk = null; }
+          if (chunk && typeof chunk === 'object') {
+            if (chunk.error) throw new Error(chunk.error);
+            if (chunk.model) respModel = chunk.model;
+            if (chunk.provider) respProvider = chunk.provider;
+            if (chunk.latencyMs != null) streamLatencyMs = chunk.latencyMs;
+            const delta = chunk.delta ?? chunk.text ?? chunk.content ?? chunk.token ?? '';
+            if (typeof delta === 'string' && delta) fullText += delta;
+          } else {
+            fullText += payload;
+          }
+          bubbleEl.textContent = fullText;
+          scrollChatBottom();
+        }
+      }
+
+      const latencyMs = streamLatencyMs ?? (Date.now() - startMs);
+      const html = await renderMarkdown(fullText);
+      bubbleEl.innerHTML = html;
+      const latBadge = `<span class="latency-badge${latencyMs > 3000 ? ' slow' : ''}" style="display:inline-flex;">${latencyMs}ms</span>`;
+      metaEl.innerHTML = `${latBadge}${modelBadge(respModel, respProvider)}<span>${esc(activeTool.id)}</span><span>${new Date(replyTs).toLocaleTimeString()}</span><button class="chat-copy-btn">Copy</button>`;
+
+      const assistantTurn = { role: 'assistant', tool: activeTool.id, content: fullText, latencyMs, ts: replyTs, model: respModel, provider: respProvider, workspaceRoot: ws || undefined };
       chatHistory.push(assistantTurn);
       saveTurn(activeSessionId, assistantTurn);
-      replaceSpinnerWithResponse(spinnerEl, html, latencyMs, activeTool.id, replyTs, true, respModel, respProvider);
-      if (latencyMs != null) {
-        pgLatency.textContent = `${latencyMs}ms`;
-        pgLatency.className = `latency-badge${latencyMs > 3000 ? ' slow' : ''}`;
-        pgLatency.style.display = 'inline-flex';
-      }
+      pgLatency.textContent = `${latencyMs}ms`;
+      pgLatency.className = `latency-badge${latencyMs > 3000 ? ' slow' : ''}`;
+      pgLatency.style.display = 'inline-flex';
       pgStatus.textContent = '✓ Success'; pgStatus.style.color = 'var(--accent-green)';
+    } else {
+      const data = await r.json();
+      const latencyMs = data.latencyMs ?? null;
 
-      // Auto-redirect / switch session if tool returned or created a specific session
-      const targetSid = data.result?.sessionId || data.result?.data?.sessionId;
-      if (targetSid && targetSid !== activeSessionId) {
-        await switchToSession(targetSid);
+      if (data.ok === false || !r.ok) {
+        const errMsg = data.error || 'Unknown error';
+        const errTurn = { role: 'error', tool: activeTool.id, content: errMsg, ts: replyTs, workspaceRoot: ws || undefined };
+        chatHistory.push(errTurn);
+        saveTurn(activeSessionId, errTurn);
+        spinnerEl.replaceWith(addErrorBubbleEl(errMsg, activeTool.id, replyTs));
+        pgStatus.textContent = '✗ Failed'; pgStatus.style.color = 'var(--accent-red)';
+      } else {
+        const html    = await renderResponse(data);
+        const rawText = (data.result ?? data);
+        const nestedText = rawText?.content ?? rawText?.response;
+        const content = typeof rawText === 'string' ? rawText
+          : (typeof nestedText === 'string' ? nestedText : JSON.stringify(rawText, null, 2));
+        const respModel = data.result?.model;
+        const respProvider = data.result?.provider;
+        const assistantTurn = { role: 'assistant', tool: activeTool.id, content, latencyMs, ts: replyTs, model: respModel, provider: respProvider, workspaceRoot: ws || undefined };
+        chatHistory.push(assistantTurn);
+        saveTurn(activeSessionId, assistantTurn);
+        replaceSpinnerWithResponse(spinnerEl, html, latencyMs, activeTool.id, replyTs, true, respModel, respProvider);
+        if (latencyMs != null) {
+          pgLatency.textContent = `${latencyMs}ms`;
+          pgLatency.className = `latency-badge${latencyMs > 3000 ? ' slow' : ''}`;
+          pgLatency.style.display = 'inline-flex';
+        }
+        pgStatus.textContent = '✓ Success'; pgStatus.style.color = 'var(--accent-green)';
+
+        // Auto-redirect / switch session if tool returned or created a specific session
+        const targetSid = data.result?.sessionId || data.result?.data?.sessionId;
+        if (targetSid && targetSid !== activeSessionId) {
+          await switchToSession(targetSid);
+        }
       }
     }
   } catch (err) {
