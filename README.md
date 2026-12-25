@@ -16,6 +16,10 @@
 
 <p align="center"><sub>All of those free LLM APIs are available at <a href="https://manifest.build">manifest.build</a> - make reliable agents.</sub></p>
 
+## MCP Server
+
+This fork includes an enterprise-grade [MCP server](mcp-server/README.md) exposing 15 zero-cost tools for interacting with free LLM APIs, local offline coding models, real browser sessions, `SearchRouterMiddleware` fallback search, and `agent_harness` multi-agent orchestration.
+
 <hr>
 
 <p align="center">This list stays free and up to date thanks to these wonderful sponsors.</p>

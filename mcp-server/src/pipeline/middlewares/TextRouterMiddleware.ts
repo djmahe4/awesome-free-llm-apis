@@ -66,6 +66,13 @@ export class TextRouterMiddleware implements Middleware {
             'nvidia/nemotron-3.5-lightning:free',
             'nvidia/nemotron-3-ultra-550b-a55b:free',
             'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
+            'stealth/glyph-cluster',
+            'clod/gemma-4-31b-it',
+            'clod/qwen3p5-9b',
+            'clod/trinity-mini',
+            'openai/gpt-oss-120b:free',
+            'deepseek/deepseek-v4-flash:free',
+            'openai/gpt-oss-20b:free',
             'nvidia/nemotron-3.5-super-vl:free',
             'deepseek-ai/DeepSeek-V4-Flash-0731',
             'gpt-oss-120b',
@@ -128,6 +135,13 @@ export class TextRouterMiddleware implements Middleware {
             'qwen/qwen3.8-27b',
             'nvidia/nemotron-3.5-lightning:free',
             'nvidia/nemotron-3-ultra-550b-a55b:free',
+            'stealth/glyph-cluster',
+            'clod/gemma-4-31b-it',
+            'clod/qwen3p5-9b',
+            'clod/trinity-mini',
+            'openai/gpt-oss-120b:free',
+            'deepseek/deepseek-v4-flash:free',
+            'openai/gpt-oss-20b:free',
             'thinkingmachines/inkling-2-small',
             'thinkingmachines/inkling-2-mini',
             'reflection/beam-free',
@@ -385,7 +399,6 @@ export class TextRouterMiddleware implements Middleware {
             'meta/muse-glimmer-30b',            'liquid/lfm-2.5-2.6b:free',
             'thinkingmachines/inkling-2-small',
             'thinkingmachines/inkling-2-mini',
-            'cohere/north-mini-code:free',
             'Qwen/Qwen2.5-7B-Instruct',
             'meta-llama/Llama-3.1-8B-Instruct',            'nvidia/nemotron-mini-4b-instruct',
             'nvidia/nemotron-mini-4b-instruct:free',
@@ -407,6 +420,13 @@ export class TextRouterMiddleware implements Middleware {
             'Qwen/Qwen3-8B',
             'arcee-ai/trinity-mini:free',
             'openrouter/free',
+            'stealth/glyph-cluster',
+            'clod/gemma-4-31b-it',
+            'clod/qwen3p5-9b',
+            'clod/trinity-mini',
+            'openai/gpt-oss-120b:free',
+            'deepseek/deepseek-v4-flash:free',
+            'openai/gpt-oss-20b:free',
             'gemini-3.5-flash-lite',
             'gemini-3.1-flash-lite',
             'gemma-4-26b-a4b-it',
@@ -616,8 +636,8 @@ export class TextRouterMiddleware implements Middleware {
         if (taskType !== TaskType.Roleplaying) {
             finalTierModels = finalTierModels.filter(m => !isRoleplayingModel(m));
         }
-        // Strict isolation: live audio models must not enter text-chat fallback
-        finalTierModels = finalTierModels.filter(m => !MODEL_METADATA[m]?.isAudio);
+        // Strict isolation: live audio and embeddings-only models must not enter text-chat fallback
+        finalTierModels = finalTierModels.filter(m => !MODEL_METADATA[m]?.isAudio && !MODEL_METADATA[m]?.isEmbedding);
 
         const requestedProvider = (context.request as any).provider;
         if (requestedProvider) {
@@ -729,6 +749,7 @@ export class TextRouterMiddleware implements Middleware {
             for (const mId of allAvailableModels) {
                 if (taskType !== TaskType.Roleplaying && isRoleplayingModel(mId)) continue;
                 if (MODEL_METADATA[mId]?.isAudio) continue;
+                if (MODEL_METADATA[mId]?.isEmbedding) continue;
                 if (!finalTierModels.includes(mId)) {
                     finalTierModels.push(mId);
                 }

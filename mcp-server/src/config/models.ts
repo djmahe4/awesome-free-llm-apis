@@ -9,6 +9,7 @@ export interface ModelMetadata {
     isCoder?: boolean;       // specialized for coding
     isReasoning?: boolean;   // specialized for reasoning (thinking)
     isRoleplaying?: boolean; // specialized for roleplaying and storytelling (accessible only for movie_tool)
+    isEmbedding?: boolean;   // embeddings-only model (cannot handle /chat/completions)
 }
 
 export const MODEL_METADATA: Record<string, ModelMetadata> = {
@@ -254,8 +255,14 @@ export const MODEL_METADATA: Record<string, ModelMetadata> = {
     'Qwen2.5-VL-72B-Instruct': { capability: 0.90, contextWindow: 32768, isVision: true },
     'Mistral-Small-3.2-24B-Instruct-2506': { capability: 0.84, contextWindow: 128000, isVision: true },
     'Mistral-Nemo-Instruct-2407': { capability: 0.80, contextWindow: 118000 },
-    'bge-m3': { capability: 0.85, contextWindow: 8192 },
-    'Qwen3-Embedding-8B': { capability: 0.86, contextWindow: 32768 },
+    'bge-m3': { capability: 0.85, contextWindow: 8192, isEmbedding: true },
+    'Qwen3-Embedding-8B': { capability: 0.86, contextWindow: 32768, isEmbedding: true },
+    'qwen/qwen3-embedding-8b:free': { capability: 0.86, contextWindow: 32768, isEmbedding: true },
+    // CLōD & Kilo Code new models (verified 2026-12-25)
+    'clod/gemma-4-31b-it': { capability: 0.88, contextWindow: 262144, isVision: true, isReasoning: true, isCoder: true },
+    'clod/qwen3p5-9b': { capability: 0.85, contextWindow: 262144, isVision: true, isReasoning: true, isCoder: true },
+    'clod/trinity-mini': { capability: 0.82, contextWindow: 131072, isReasoning: true },
+    'stealth/glyph-cluster': { capability: 0.90, contextWindow: 262144, isReasoning: true, isCoder: true },
 };
 
 /**
@@ -263,6 +270,13 @@ export const MODEL_METADATA: Record<string, ModelMetadata> = {
  */
 export function isImageGenModel(modelId: string): boolean {
     return !!MODEL_METADATA[modelId]?.isImageGeneration;
+}
+
+/**
+ * Check if a model is an embeddings-only model (must never enter text-chat fallbacks).
+ */
+export function isEmbeddingOnlyModel(modelId: string): boolean {
+    return !!MODEL_METADATA[modelId]?.isEmbedding;
 }
 
 /**
