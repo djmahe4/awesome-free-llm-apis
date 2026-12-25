@@ -2054,7 +2054,7 @@ export function createExpressApp(): express.Express {
         "media-src 'self' blob:",
         "font-src 'self' data: https://fonts.gstatic.com",
         "frame-src 'self' blob: data:",
-        "connect-src 'self'",
+        "connect-src 'self' ws: wss:",
         "base-uri 'self'",
         "object-src 'none'",
         "frame-ancestors 'none'",
@@ -2171,6 +2171,15 @@ async function main() {
         console.error(`MCP Dashboard & SSE Server running on http://localhost:${port}`);
         console.error(`Unified endpoint: http://localhost:${port}/mcp`);
       });
+
+      import('./voice/live-voice-bridge.js')
+        .then(({ attachLiveVoiceBridge }) => {
+          attachLiveVoiceBridge(serverInstance);
+          console.error(`Live Voice WS bridge attached at ws://localhost:${port}/ws/voice`);
+        })
+        .catch(err => {
+          console.error('[LiveVoice WS Bridge Error]:', err?.message || err);
+        });
 
       // Graceful shutdown
       const shutdown = async () => {
