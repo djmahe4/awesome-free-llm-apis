@@ -9,6 +9,7 @@ const SETUP = {
   'runcrate':              { env: 'RUNCRATE_API_KEY' },
   'mistral ai':            { env: 'MISTRAL_API_KEY' },
   'z ai (zhipu ai)':       { env: 'ZAI_API_KEY' },
+  'clōd':                  { env: 'CLOD_API_KEY' },
   'cloudflare workers ai': { env: 'CF_API_TOKEN', extraEnv: { CF_ACCOUNT_ID: 'your-account-id' },
                              openaiBaseUrl: 'https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1' },
   'gonka broker':          { env: 'GONKA_API_KEY' },
@@ -26,6 +27,7 @@ const SETUP = {
   // so the keyless example is a plain HTTP call without an Authorization header.
   'ovhcloud ai endpoints': { env: 'OVH_API_KEY', keyless: true, noBearer: true },
   'siliconflow':           { env: 'SILICONFLOW_API_KEY' },
+  'vaaya':                 { env: 'VAAYA_API_KEY' },
 };
 
 module.exports = SETUP;

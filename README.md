@@ -47,7 +47,30 @@
 				</picture>
 			</a>
 			<br>
-			<sub>Byteful supplies ethical residential, mobile, ISP, and datacenter proxies, plus scraping and AI automation tools. Use code AWESOMELLM10: 10% off residential proxies.</sub>
+			<sub>Byteful supplies ethical residential, mobile, ISP, and datacenter proxies, plus scraping and AI automation tools.</sub>
+		</td>
+		<td align="center" width="400">
+			<a href="https://go.manifest.build/mozhenzhen">
+				<picture>
+					<source media="(prefers-color-scheme: dark)" srcset="media/mozhenzhen-logo-dark.png">
+					<img src="media/mozhenzhen-logo-light.png" width="224" alt="Mozhenzhen">
+				</picture>
+			</a>
+			<br>
+			<sub>Compare AI prices & verify models free</sub>
+		</td>
+	</tr>
+	<tr></tr>
+	<tr>
+		<td align="center" width="400">
+			<a href="https://go.manifest.build/scrapely">
+				<picture>
+					<source media="(prefers-color-scheme: dark)" srcset="media/scrapely-logo-dark.png">
+					<img src="media/scrapely-logo-light.png" width="224" alt="Scrape.ly">
+				</picture>
+			</a>
+			<br>
+			<sub>Scrape.ly: web scraping and live web data for AI agents, via MCP or API.</sub>
 		</td>
 		<td align="center" width="400">
 			<a href="https://opencollective.com/awesome-free-llm-apis/contribute/gold-sponsor-107646">
@@ -97,6 +120,20 @@
 			</a>
 		</td>
 	</tr>
+	<tr></tr>
+	<tr>
+		<td align="center" width="300">
+			<a href="https://go.manifest.build/proxyseller">
+				<picture>
+					<source media="(prefers-color-scheme: dark)" srcset="media/proxy-seller-logo-dark.png">
+					<img src="media/proxy-seller-logo-light.png" width="180" alt="Proxy-Seller">
+				</picture>
+			</a>
+		</td>
+		<td width="300"></td>
+		<td width="300"></td>
+		<td width="300"></td>
+	</tr>
 </table>
 
 <p align="center"><sub>200,000 views a month from developers · <a href="https://opencollective.com/awesome-free-llm-apis">Become a sponsor</a></sub></p>
@@ -108,6 +145,7 @@
 - [Provider APIs](#provider-apis)
 - [Inference providers](#inference-providers)
 - [Glossary](#glossary)
+- [Agent skill](#agent-skill)
 
 ## Provider APIs
 
@@ -195,6 +233,18 @@ Base URL: `https://api.axforge.ai/v1`
 | glm-5.3-flash      | 500K    | 64K        | Text + Vision | 3M tokens/30 days (shared) |
 | mimo-v2.6-flash    | 262K    | 64K        | Text + Vision | 3M tokens/30 days (shared) |
 
+### [CLōD](https://go.manifest.build/cl-d) 🇨🇦
+
+Permanent free tier, no credit card: 50 requests and 200K tokens per day, shared across the free text models. Open models hosted on CLōD's own infrastructure. OpenAI SDK-compatible. [^20]
+
+Base URL: `https://api.clod.io/v1`
+
+| Model Name            | Context | Max Output | Modality         | Rate Limit                |
+| --------------------- | ------- | ---------- | ---------------- | ------------------------- |
+| `clod/gemma-4-31b-it` | 256K    | 2K         | Text + Image     | 50 RPD, 200K TPD (shared) |
+| `clod/qwen3p5-9b`     | 262K    | 2K         | Text + Image     | 50 RPD, 200K TPD (shared) |
+| `clod/trinity-mini`   | 128K    | 2K         | Text (reasoning) | 50 RPD, 200K TPD (shared) |
+
 ### [Cloudflare Workers AI](https://go.manifest.build/cloudflare-workers-ai) 🇺🇸
 
 10,000 Neurons/day free, no credit card required. 60+ models available on the free tier. [^11]
@@ -232,23 +282,24 @@ Free tier, no credit card. Ultra-fast LPU inference. [^2]
 
 Base URL: `https://api.groq.com/openai/v1`
 
-| Model Name            | Context | Max Output | Modality     | Rate Limit                                |
-| --------------------- | ------- | ---------- | ------------ | ----------------------------------------- |
-| `openai/gpt-oss-120b` | 131K    | 65K        | Text         | 30 RPM, 1,000 RPD, 8,000 TPM, 200,000 TPD |
-| `openai/gpt-oss-20b`  | 131K    | 65K        | Text         | 30 RPM, 1,000 RPD, 8,000 TPM, 200,000 TPD |
-| `qwen/qwen3.8-27b`    | 131K    | 16K        | Text + Image | 30 RPM, 1,000 RPD, 8,000 TPM, 200,000 TPD |
+| Model Name            | Context | Max Output | Modality     | Rate Limit                              |
+| --------------------- | ------- | ---------- | ------------ | --------------------------------------- |
+| `openai/gpt-oss-120b` | 131K    | 65K        | Text         | 10 RPM, 100 RPD, 8,000 TPM, 200,000 TPD |
+| `openai/gpt-oss-20b`  | 131K    | 65K        | Text         | 10 RPM, 100 RPD, 8,000 TPM, 200,000 TPD |
+| `qwen/qwen3.8-27b`    | 131K    | 16K        | Text + Image | 10 RPM, 100 RPD, 8,000 TPM, 200,000 TPD |
 
 ### [Inpherio](https://go.manifest.build/inpherio) 🇬🇧
 
-Permanent free tier, no credit card: any account with a verified email can call the models marked Free*, up to 100 free calls a day across them. A UK marketplace where independent hosts serve open models on their own GPUs and Macs. OpenAI SDK-compatible. [^18]
+Permanent free tier, no credit card: an account with a verified email and two-factor sign-in (2FA) can call the models marked Free*, up to 25 free calls a day across them. A UK marketplace where independent hosts serve open models on their own GPUs and Macs. OpenAI SDK-compatible. [^18]
 
 Base URL: `https://inpherio.co.uk/v1`
 
-| Model Name      | Context | Max Output | Modality      | Rate Limit                         |
-| --------------- | ------- | ---------- | ------------- | ---------------------------------- |
-| `qwen3.5:2b`    | 262K    | 1K         | Text + Vision | 30 requests/hour, 100 RPD (shared) |
-| `qwen3.5:0.8b`  | 262K    | 1K         | Text + Vision | 30 requests/hour, 100 RPD (shared) |
-| `granite3.3:2b` | 131K    | 300        | Text          | 15 requests/hour, 100 RPD (shared) |
+| Model Name      | Context | Max Output | Modality      | Rate Limit                        |
+| --------------- | ------- | ---------- | ------------- | --------------------------------- |
+| `gemma4:e4b`    | 131K    | 1K         | Text + Vision | 15 requests/hour, 25 RPD (shared) |
+| `qwen3.5:2b`    | 262K    | 1K         | Text + Vision | 8 requests/hour, 25 RPD (shared)  |
+| `qwen3.5:0.8b`  | 262K    | 600        | Text + Vision | 10 requests/hour, 25 RPD (shared) |
+| `granite3.3:2b` | 131K    | 400        | Text          | 8 requests/hour, 25 RPD (shared)  |
 
 ### [Kilo Code](https://go.manifest.build/kilo-code) 🇺🇸
 
@@ -356,6 +407,20 @@ Base URL: `https://api.siliconflow.cn/v1`
 | ----------------------- | ------- | ---------- | -------- | ---------- |
 | `tencent/Hunyuan-MT-7B` | —       | —          | Text     | —          |
 
+### [Vaaya](https://go.manifest.build/vaaya) 🇺🇸
+
+Permanent free tier, no credit card. 200,000 tokens/day and 30 RPM per account on open-weight models, plus 1,000,000 embedding tokens/day. Sign-up needs a GitHub account at least 90 days old. [^19]
+
+Base URL: `https://vaaya.ai/api/llm/v1`
+
+| Model Name                        | Context | Max Output | Modality         | Rate Limit                                 |
+| --------------------------------- | ------- | ---------- | ---------------- | ------------------------------------------ |
+| `openai/gpt-oss-120b:free`        | 131K    | 8K         | Text (reasoning) | 30 RPM, 200,000 TPD                        |
+| `deepseek/deepseek-v4-flash:free` | 1M      | 8K         | Text (reasoning) | 30 RPM, 200,000 TPD                        |
+| `google/gemma-4-26b-a4b-it:free`  | 262K    | 8K         | Text + Image     | 30 RPM, 200,000 TPD                        |
+| `openai/gpt-oss-20b:free`         | 131K    | 8K         | Text (reasoning) | 30 RPM, 200,000 TPD                        |
+| `qwen/qwen3-embedding-8b:free`    | 8K      | —          | Embeddings       | 30 RPM per account (shared), 1,000,000 TPD |
+
 ## Glossary
 
 | Abbreviation | Meaning             |
@@ -366,12 +431,22 @@ Base URL: `https://api.siliconflow.cn/v1`
 | **TPD**      | Tokens per day      |
 | **RPS**      | Requests per second |
 
+## Agent skill
+
+[![skills.sh](https://skills.sh/b/mnfst/awesome-free-llm-apis)](https://skills.sh/mnfst/awesome-free-llm-apis)
+
+This list ships as an agent skill. Your agent picks a free provider with you and sets up the key.
+
+```bash
+npx skills add mnfst/awesome-free-llm-apis
+```
+
 ## Contributing
 
-Know a free tier that's missing? [Open a PR](contributing.md). Include the provider, endpoint, rate limits (link to their docs), and a few notable models. Trial credits and time-limited promos don't count.
+Know a free tier that's missing? Read the [contributing guide](contributing.md) and open a pull request.
 
 [^1]: The Gemini API free tier is available to developers in the EU, UK, and Switzerland; the [available regions](https://ai.google.dev/gemini-api/docs/available-regions) page lists these regions. The [terms](https://ai.google.dev/gemini-api/terms) still require you to use only Paid Services when you make an API Client available to users in the European Economic Area, Switzerland, or the UK. Google no longer publishes per-model free-tier rate limits; check your quotas in [AI Studio](https://aistudio.google.com/). Free-tier prompts may be used by Google to improve products, except for users in the EEA, Switzerland and the UK, where the paid-services data terms also govern the unpaid quota, so those prompts are not used to improve Google products. `gemini-3.1-flash-lite` is on the [deprecation schedule](https://ai.google.dev/gemini-api/docs/deprecations), with a shutdown date of May 7, 2027 and `gemini-3.5-flash-lite` as its replacement; the row stays because the model is live and free today.
-[^2]: Groq shut down qwen/qwen3.6-27b on September 14, 2026 (replaced by qwen/qwen3.8-27b) and groq/compound and groq/compound-mini on September 21, 2026 ([deprecations](https://console.groq.com/docs/deprecations)). Free-plan limits vary by model; the chat models listed get 30 RPM, 1,000 RPD, 8,000 TPM, and 200,000 TPD on the official [Free Plan Limits](https://console.groq.com/docs/rate-limits) table. Exact organization limits are on the account limits page.
+[^2]: Groq shut down qwen/qwen3.6-27b on September 14, 2026 (replaced by qwen/qwen3.8-27b) and groq/compound and groq/compound-mini on September 21, 2026 ([deprecations](https://console.groq.com/docs/deprecations)). Free-plan limits vary by model; the chat models listed get 10 RPM, 100 RPD, 8,000 TPM, and 200,000 TPD on the official [Free Plan Limits](https://console.groq.com/docs/rate-limits) table. Exact organization limits are on the account limits page.
 [^4]: Free models allow 20 requests per minute and 50 requests per day, counted across all free models. Accounts that bought at least 10 credits get 1,000 requests per day ([limits](https://openrouter.ai/docs/api-reference/limits)). OpenRouter also offers a [Free Models Router](https://openrouter.ai/docs/guides/routing/routers/free-router) (`openrouter/free`) and [model fallbacks](https://openrouter.ai/docs/guides/routing/model-fallbacks) for chaining models in priority order. Free providers may log prompts for training.
 [^5]: Kilo Code's free pool changes frequently, and the /api/gateway/models catalog can lag what is actually served: probe results have confirmed models absent from the catalog still answering. Rows through liquid/lfm-2.5-2.6b:free answered a live request between 2026-08-19 and 2026-08-21; the rows after it were added on 2026-10-05, 2026-10-23 and 2026-10-25 from the catalog, where they are priced at $0, and have not been probed. Free models are reachable with no API key, at 200 requests per hour per IP ([authentication](https://kilo.ai/docs/gateway/authentication)). The kilo-auto/free router picks a model from the free pool, and Kilo's docs warn it "may route your requests to providers that log prompts and outputs". The NVIDIA free endpoints carry NVIDIA's own condition, quoted on Kilo's [models page](https://kilo.ai/docs/gateway/models-and-providers): "Trial use only - do not submit personal or confidential data. Your use is logged for security purposes and to improve NVIDIA products and services."
 [^6]: API-Inference is free for registered users. Current published limits are 2,000 requests/day per user (total across models), with per-model daily quotas dynamically adjusted and capped at 500; concurrency is also dynamically rate-limited. Requires Alibaba Cloud account binding and real-name verification ([limits](https://modelscope.cn/docs/model-service/API-Inference/limits), [intro](https://modelscope.cn/docs/model-service/API-Inference/intro)). This entry is based on ModelScope's documentation. It cannot be tested from outside mainland China.
@@ -384,4 +459,6 @@ Know a free tier that's missing? [Open a PR](contributing.md). Include the provi
 [^15]: NVIDIA does not publish a public RPM/RPD table for hosted NIM endpoints. The official FAQ says the rate of requests varies per model and may vary with the number of concurrent users, and that you should check your account at build.nvidia.com ([NIM FAQ](https://forums.developer.nvidia.com/t/nvidia-nim-faq/300317)). Hosted endpoints are for prototyping, research, development, and testing; production use requires an NVIDIA AI Enterprise license.
 [^16]: AxForge's free tier: every new account gets 3M tokens every 30 days, counted across all its serverless models, after a card check: a card is required but nothing is charged ([pricing](https://axforge.ai/pricing/)). After that, calls are paid from a prepaid balance. `qwen3.8-27b` serves up to 16 concurrent sequences, then requests queue. Hosted on AxForge's own hardware in Stockholm, Sweden; prompts and completions are not stored, not logged and never used for training.
 [^17]: Runcrate's free usage is the workspace's: every key and member of the workspace shares it. It is counted by the week, which resets every Monday, and free requests stop until it resets when it runs out. The API keys page shows how much is used and when it resets. The no-card free usage applies to GitHub sign-ins only; with a Google sign-up a card on file is needed to use free models. Past the free usage, requests stop unless the workspace has added credit. Details on the [free inference page](https://www.runcrate.ai/inference/free).
-[^18]: Inpherio's free use: an account needs a verified email address; no card or credit. Each free model has its own hourly limit, and there are up to 100 free calls a day across all free models plus a daily token allowance, one free request at a time; free calls also cap the reply and prompt length. The per-model limits are listed on the [free models page](https://inpherio.co.uk/free-models) ([terms](https://inpherio.co.uk/free-terms)). Past a limit a call is billed at the model's listed price if the account has credit, and refused otherwise. Every free request is screened by a safety classifier first. Requests run on independent hosts' machines, so free models can be busy or briefly unavailable, and which models are free can change.
+[^18]: Inpherio's free use: an account needs a verified email address and two-factor sign-in (2FA); no card or credit (accounts that have topped up don't need 2FA). Free use is for one account per person and one per device: email aliases count as the same address, disposable email sign-ups are refused, and accounts created from a VPN, cloud server or hosting network get no free models. Each free model has its own hourly limit and reply cap, shown on its model page; across all free models an account gets up to 25 free calls and 20,000 tokens a day, one free request at a time, with prompts up to about 4,000 tokens. While an account has credit, its free limits are 3 times larger. The limits are on the [free models page](https://inpherio.co.uk/free-models) and each model page (e.g. [gemma4:e4b](https://inpherio.co.uk/models/gemma4:e4b)); full rules in the [free usage terms](https://inpherio.co.uk/free-terms). Past a limit a call is billed at the model's listed price if the account has credit, and refused otherwise. Every free request is screened by a safety classifier first. Requests run on independent hosts' machines, so free models can be busy or briefly unavailable, and which models are free can change.
+[^19]: The token allowance is counted per account across all free models and resets at midnight IST (18:30 UTC). `vaaya/free` points to `openai/gpt-oss-120b:free` and falls back to `deepseek/deepseek-v4-flash:free` when it is busy. Paid models on the same key (Claude, GPT, Gemini) need prepaid credit. Prompts are not used to train models ([free LLM API page](https://vaaya.ai/free-llm-api)). The same key also gets free embeddings (Qwen3 Embedding 8B, 1,000,000 tokens a day, separate from the chat allowance), speech (Kokoro 82M, 5,000 characters a day) and transcription (Whisper Large v3 Turbo, 30 minutes a day).
+[^20]: CLōD's free allowance is shared across all free text models (marked Free on the [models page](https://app.clod.io/models)). Each free request is capped at 8,000 input and 2,000 output tokens, free requests are never charged, and past the limit the API returns an error rather than a paid response. The same key also gets 3 free videos and 5 free images a day, plus 5 free premium images per lifetime. Other models need prepaid credit, with top-ups from $5. Zero data retention and no training on customer data ([pricing](https://clod.io/pricing)).

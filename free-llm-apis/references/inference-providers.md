@@ -58,6 +58,59 @@ curl -s https://api.axforge.ai/v1/chat/completions \
 
 ---
 
+## CLōD 🇨🇦
+
+Permanent free tier, no credit card: 50 requests and 200K tokens per day, shared across the free text models. Open models hosted on CLōD's own infrastructure. OpenAI SDK-compatible.
+
+**Notes:** CLōD's free allowance is shared across all free text models (marked Free on the [models page](https://app.clod.io/models)). Each free request is capped at 8,000 input and 2,000 output tokens, free requests are never charged, and past the limit the API returns an error rather than a paid response. The same key also gets 3 free videos and 5 free images a day, plus 5 free premium images per lifetime. Other models need prepaid credit, with top-ups from $5. Zero data retention and no training on customer data ([pricing](https://clod.io/pricing)).
+
+**Get a key:** https://app.clod.io
+
+**OpenAI-compatible base URL:** `https://api.clod.io/v1`
+
+### Models
+
+| Model ID | Context | Modality | Rate limit |
+| --- | --- | --- | --- |
+| `clod/gemma-4-31b-it` | 256K | Text + Image | 50 RPD, 200K TPD (shared) |
+| `clod/qwen3p5-9b` | 262K | Text + Image | 50 RPD, 200K TPD (shared) |
+| `clod/trinity-mini` | 128K | Text (reasoning) | 50 RPD, 200K TPD (shared) |
+
+### Environment variable
+
+```bash
+export CLOD_API_KEY="your-key-here"
+```
+
+### Usage example
+
+```python
+import os
+from openai import OpenAI
+
+client = OpenAI(
+    api_key=os.environ["CLOD_API_KEY"],
+    base_url="https://api.clod.io/v1",
+)
+
+response = client.chat.completions.create(
+    model="clod/gemma-4-31b-it",
+    messages=[{"role": "user", "content": "Say hello in one sentence."}],
+)
+print(response.choices[0].message.content)
+```
+
+### Quick test
+
+```bash
+curl -s https://api.clod.io/v1/chat/completions \
+  -H "Authorization: Bearer $CLOD_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "clod/gemma-4-31b-it", "messages": [{"role": "user", "content": "Say hello"}]}'
+```
+
+---
+
 ## Cloudflare Workers AI 🇺🇸
 
 10,000 Neurons/day free, no credit card required. 60+ models available on the free tier.
@@ -175,7 +228,7 @@ curl -s https://proxy.gonkabroker.com/v1/chat/completions \
 
 Free tier, no credit card. Ultra-fast LPU inference.
 
-**Notes:** Groq shut down qwen/qwen3.6-27b on September 14, 2026 (replaced by qwen/qwen3.8-27b) and groq/compound and groq/compound-mini on September 21, 2026 ([deprecations](https://console.groq.com/docs/deprecations)). Free-plan limits vary by model; the chat models listed get 30 RPM, 1,000 RPD, 8,000 TPM, and 200,000 TPD on the official [Free Plan Limits](https://console.groq.com/docs/rate-limits) table. Exact organization limits are on the account limits page.
+**Notes:** Groq shut down qwen/qwen3.6-27b on September 14, 2026 (replaced by qwen/qwen3.8-27b) and groq/compound and groq/compound-mini on September 21, 2026 ([deprecations](https://console.groq.com/docs/deprecations)). Free-plan limits vary by model; the chat models listed get 10 RPM, 100 RPD, 8,000 TPM, and 200,000 TPD on the official [Free Plan Limits](https://console.groq.com/docs/rate-limits) table. Exact organization limits are on the account limits page.
 
 **Get a key:** https://console.groq.com/keys
 
@@ -185,9 +238,9 @@ Free tier, no credit card. Ultra-fast LPU inference.
 
 | Model ID | Context | Modality | Rate limit |
 | --- | --- | --- | --- |
-| `openai/gpt-oss-120b` | 131K | Text | 30 RPM, 1,000 RPD, 8,000 TPM, 200,000 TPD |
-| `openai/gpt-oss-20b` | 131K | Text | 30 RPM, 1,000 RPD, 8,000 TPM, 200,000 TPD |
-| `qwen/qwen3.8-27b` | 131K | Text + Image | 30 RPM, 1,000 RPD, 8,000 TPM, 200,000 TPD |
+| `openai/gpt-oss-120b` | 131K | Text | 10 RPM, 100 RPD, 8,000 TPM, 200,000 TPD |
+| `openai/gpt-oss-20b` | 131K | Text | 10 RPM, 100 RPD, 8,000 TPM, 200,000 TPD |
+| `qwen/qwen3.8-27b` | 131K | Text + Image | 10 RPM, 100 RPD, 8,000 TPM, 200,000 TPD |
 
 ### Environment variable
 
@@ -226,9 +279,9 @@ curl -s https://api.groq.com/openai/v1/chat/completions \
 
 ## Inpherio 🇬🇧
 
-Permanent free tier, no credit card: any account with a verified email can call the models marked Free*, up to 100 free calls a day across them. A UK marketplace where independent hosts serve open models on their own GPUs and Macs. OpenAI SDK-compatible.
+Permanent free tier, no credit card: an account with a verified email and two-factor sign-in (2FA) can call the models marked Free*, up to 25 free calls a day across them. A UK marketplace where independent hosts serve open models on their own GPUs and Macs. OpenAI SDK-compatible.
 
-**Notes:** Inpherio's free use: an account needs a verified email address; no card or credit. Each free model has its own hourly limit, and there are up to 100 free calls a day across all free models plus a daily token allowance, one free request at a time; free calls also cap the reply and prompt length. The per-model limits are listed on the [free models page](https://inpherio.co.uk/free-models) ([terms](https://inpherio.co.uk/free-terms)). Past a limit a call is billed at the model's listed price if the account has credit, and refused otherwise. Every free request is screened by a safety classifier first. Requests run on independent hosts' machines, so free models can be busy or briefly unavailable, and which models are free can change.
+**Notes:** Inpherio's free use: an account needs a verified email address and two-factor sign-in (2FA); no card or credit (accounts that have topped up don't need 2FA). Free use is for one account per person and one per device: email aliases count as the same address, disposable email sign-ups are refused, and accounts created from a VPN, cloud server or hosting network get no free models. Each free model has its own hourly limit and reply cap, shown on its model page; across all free models an account gets up to 25 free calls and 20,000 tokens a day, one free request at a time, with prompts up to about 4,000 tokens. While an account has credit, its free limits are 3 times larger. The limits are on the [free models page](https://inpherio.co.uk/free-models) and each model page (e.g. [gemma4:e4b](https://inpherio.co.uk/models/gemma4:e4b)); full rules in the [free usage terms](https://inpherio.co.uk/free-terms). Past a limit a call is billed at the model's listed price if the account has credit, and refused otherwise. Every free request is screened by a safety classifier first. Requests run on independent hosts' machines, so free models can be busy or briefly unavailable, and which models are free can change.
 
 **Get a key:** https://inpherio.co.uk/register
 
@@ -238,9 +291,10 @@ Permanent free tier, no credit card: any account with a verified email can call 
 
 | Model ID | Context | Modality | Rate limit |
 | --- | --- | --- | --- |
-| `qwen3.5:2b` | 262K | Text + Vision | 30 requests/hour, 100 RPD (shared) |
-| `qwen3.5:0.8b` | 262K | Text + Vision | 30 requests/hour, 100 RPD (shared) |
-| `granite3.3:2b` | 131K | Text | 15 requests/hour, 100 RPD (shared) |
+| `gemma4:e4b` | 131K | Text + Vision | 15 requests/hour, 25 RPD (shared) |
+| `qwen3.5:2b` | 262K | Text + Vision | 8 requests/hour, 25 RPD (shared) |
+| `qwen3.5:0.8b` | 262K | Text + Vision | 10 requests/hour, 25 RPD (shared) |
+| `granite3.3:2b` | 131K | Text | 8 requests/hour, 25 RPD (shared) |
 
 ### Environment variable
 
@@ -260,7 +314,7 @@ client = OpenAI(
 )
 
 response = client.chat.completions.create(
-    model="qwen3.5:2b",
+    model="gemma4:e4b",
     messages=[{"role": "user", "content": "Say hello in one sentence."}],
 )
 print(response.choices[0].message.content)
@@ -272,7 +326,7 @@ print(response.choices[0].message.content)
 curl -s https://inpherio.co.uk/v1/chat/completions \
   -H "Authorization: Bearer $INPHERIO_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"model": "qwen3.5:2b", "messages": [{"role": "user", "content": "Say hello"}]}'
+  -d '{"model": "gemma4:e4b", "messages": [{"role": "user", "content": "Say hello"}]}'
 ```
 
 ---
@@ -707,4 +761,59 @@ curl -s https://api.siliconflow.cn/v1/chat/completions \
   -H "Authorization: Bearer $SILICONFLOW_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model": "tencent/Hunyuan-MT-7B", "messages": [{"role": "user", "content": "Say hello"}]}'
+```
+
+---
+
+## Vaaya 🇺🇸
+
+Permanent free tier, no credit card. 200,000 tokens/day and 30 RPM per account on open-weight models, plus 1,000,000 embedding tokens/day. Sign-up needs a GitHub account at least 90 days old.
+
+**Notes:** The token allowance is counted per account across all free models and resets at midnight IST (18:30 UTC). `vaaya/free` points to `openai/gpt-oss-120b:free` and falls back to `deepseek/deepseek-v4-flash:free` when it is busy. Paid models on the same key (Claude, GPT, Gemini) need prepaid credit. Prompts are not used to train models ([free LLM API page](https://vaaya.ai/free-llm-api)). The same key also gets free embeddings (Qwen3 Embedding 8B, 1,000,000 tokens a day, separate from the chat allowance), speech (Kokoro 82M, 5,000 characters a day) and transcription (Whisper Large v3 Turbo, 30 minutes a day).
+
+**Get a key:** https://vaaya.ai/free-llm-api/key
+
+**OpenAI-compatible base URL:** `https://vaaya.ai/api/llm/v1`
+
+### Models
+
+| Model ID | Context | Modality | Rate limit |
+| --- | --- | --- | --- |
+| `openai/gpt-oss-120b:free` | 131K | Text (reasoning) | 30 RPM, 200,000 TPD |
+| `deepseek/deepseek-v4-flash:free` | 1M | Text (reasoning) | 30 RPM, 200,000 TPD |
+| `google/gemma-4-26b-a4b-it:free` | 262K | Text + Image | 30 RPM, 200,000 TPD |
+| `openai/gpt-oss-20b:free` | 131K | Text (reasoning) | 30 RPM, 200,000 TPD |
+| `qwen/qwen3-embedding-8b:free` | 8K | Embeddings | 30 RPM per account (shared), 1,000,000 TPD |
+
+### Environment variable
+
+```bash
+export VAAYA_API_KEY="your-key-here"
+```
+
+### Usage example
+
+```python
+import os
+from openai import OpenAI
+
+client = OpenAI(
+    api_key=os.environ["VAAYA_API_KEY"],
+    base_url="https://vaaya.ai/api/llm/v1",
+)
+
+response = client.chat.completions.create(
+    model="openai/gpt-oss-120b:free",
+    messages=[{"role": "user", "content": "Say hello in one sentence."}],
+)
+print(response.choices[0].message.content)
+```
+
+### Quick test
+
+```bash
+curl -s https://vaaya.ai/api/llm/v1/chat/completions \
+  -H "Authorization: Bearer $VAAYA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "openai/gpt-oss-120b:free", "messages": [{"role": "user", "content": "Say hello"}]}'
 ```
