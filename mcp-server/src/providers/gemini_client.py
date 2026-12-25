@@ -324,11 +324,25 @@ async def run_live_voice(input_data: dict) -> None:
 # ── updated main dispatcher ───────────────────────────────────────────────────
 async def main():
     try:
-        first_line = sys.stdin.readline()
-        if not first_line:
-            return
-        input_data = json.loads(first_line)
-        # Non-duplex JSON may span multiple lines; if not a complete object above it would have raised.
+        decoder = json.JSONDecoder()
+        buf = ""
+        input_data = None
+        while True:
+            line = sys.stdin.readline()
+            if not line:
+                if not buf.strip():
+                    return
+                input_data = json.loads(buf)
+                break
+            buf += line
+            stripped = buf.lstrip()
+            if not stripped:
+                continue
+            try:
+                input_data, _end_idx = decoder.raw_decode(stripped)
+                break
+            except json.JSONDecodeError:
+                continue
         mode = input_data.get("mode", "chat")
         if mode == "live_voice":
             await run_live_voice(input_data)

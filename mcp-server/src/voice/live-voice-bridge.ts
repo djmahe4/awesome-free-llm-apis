@@ -101,11 +101,31 @@ export function attachLiveVoiceBridge(
 
   const wss = new WebSocketServer({ noServer: true });
 
+  const isAllowedOrigin = (req: IncomingMessage): boolean => {
+    const origin = req.headers.origin;
+    if (!origin) return true; // non-browser clients (CLI, tests)
+    try {
+      const originUrl = new URL(origin);
+      const reqHost = (req.headers.host || '').split(':')[0].toLowerCase();
+      const originHost = originUrl.hostname.toLowerCase();
+      if (originHost === reqHost) return true;
+      return originHost === 'localhost' || originHost === '127.0.0.1' || originHost === '::1';
+    } catch {
+      return false;
+    }
+  };
+
   const handleUpgrade = (req: IncomingMessage, socket: Socket, head: Buffer) => {
     try {
       const host = req.headers.host || 'localhost';
       const url = new URL(req.url || '/', `http://${host}`);
       if (url.pathname !== wsPath) return;
+
+      if (!isAllowedOrigin(req)) {
+        socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+        socket.destroy();
+        return;
+      }
 
       wss.handleUpgrade(req, socket, head, (ws) => {
         wss.emit('connection', ws, req);
@@ -213,11 +233,18 @@ export function attachLiveVoiceBridge(
         }
       });
 
-      proc.on('close', () => {
+      proc.on('close', (code) => {
         proc = null;
         if (rl) {
           rl.close();
           rl = null;
+        }
+        if (ws.readyState === WebSocket.OPEN) {
+          sendJson(ws, {
+            type: 'error',
+            message: `Live voice session closed (exit code ${code ?? 'unknown'}).`,
+            fallback: true,
+          });
         }
       });
     };

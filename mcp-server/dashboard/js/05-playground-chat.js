@@ -908,6 +908,7 @@ let voiceCaptureCtx = null;
 let voiceProcessor = null;
 let voicePlaybackCtx = null;
 let voiceNextPlayTime = 0;
+let voiceActiveSources = [];
 
 function floatToPcm16(float32Array) {
   const out = new Int16Array(float32Array.length);
@@ -936,6 +937,10 @@ function enqueuePcm16Playback(base64Data, sampleRate = 24000) {
   const src = voicePlaybackCtx.createBufferSource();
   src.buffer = buffer;
   src.connect(voicePlaybackCtx.destination);
+  voiceActiveSources.push(src);
+  src.onended = () => {
+    voiceActiveSources = voiceActiveSources.filter(s => s !== src);
+  };
 
   const startAt = Math.max(voicePlaybackCtx.currentTime, voiceNextPlayTime);
   src.start(startAt);
@@ -1003,8 +1008,11 @@ async function startLiveVoice() {
         const pcm16 = floatToPcm16(ev.inputBuffer.getChannelData(0));
         voiceWs.send(pcm16.buffer);
       };
+      const zeroGain = voiceCaptureCtx.createGain();
+      zeroGain.gain.value = 0;
       source.connect(voiceProcessor);
-      voiceProcessor.connect(voiceCaptureCtx.destination);
+      voiceProcessor.connect(zeroGain);
+      zeroGain.connect(voiceCaptureCtx.destination);
       if (pgStatus) pgStatus.textContent = 'Live voice active';
     } catch (err) {
       if (pgStatus) pgStatus.textContent = `Mic error: ${err.message}`;
@@ -1028,6 +1036,10 @@ async function startLiveVoice() {
           });
         }
       } else if (msg.type === 'interrupted') {
+        voiceActiveSources.forEach(s => {
+          try { s.stop(); } catch {}
+        });
+        voiceActiveSources = [];
         voiceNextPlayTime = voicePlaybackCtx ? voicePlaybackCtx.currentTime : 0;
       } else if (msg.type === 'error') {
         if (pgStatus) pgStatus.textContent = msg.message || 'Live voice error';
