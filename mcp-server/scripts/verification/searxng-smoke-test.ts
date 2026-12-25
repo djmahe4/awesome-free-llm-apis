@@ -15,6 +15,10 @@ async function main() {
 
   const provider = new SearxngSearchProvider();
   const results = await provider.search('typescript', 3);
+  if (results.length === 0) {
+    console.error('[searxng-smoke-test] No results returned.');
+    process.exit(1);
+  }
   console.log(`[searxng-smoke-test] Returned ${results.length} results.`);
   for (const r of results) {
     console.log(`- ${r.title}: ${r.url}`);

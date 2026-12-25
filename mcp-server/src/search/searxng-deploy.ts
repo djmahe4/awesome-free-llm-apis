@@ -91,29 +91,48 @@ export function ensureSearxngContainer(): boolean {
     const containerName = SEARXNG_CONTAINER_NAME;
 
     // Inspect existing container before recreating
+    const inspectFormat =
+      '{{.State.Running}}|{{.HostConfig.RestartPolicy.Name}}|{{range (index .NetworkSettings.Ports "8080/tcp")}}{{.HostPort}}{{end}}|{{range .Mounts}}{{if eq .Destination "/etc/searxng/settings.yml"}}{{.Source}}{{end}}{{end}}';
     const inspectResult = spawnSync(
       'docker',
-      ['inspect', '-f', '{{.State.Running}}', containerName],
+      ['inspect', '-f', inspectFormat, containerName],
       { stdio: 'pipe', encoding: 'utf-8' }
     );
+    const searxngDir = path.resolve(process.cwd(), 'scratch/searxng-config');
+    const settingsPath = path.resolve(searxngDir, 'settings.yml');
+    const normalizedSettingsPath = settingsPath.replace(/\\/g, '/');
+
     if (!inspectResult.error && inspectResult.status === 0) {
-      const state = String(inspectResult.stdout || '').trim().toLowerCase();
-      if (state === 'true') {
-        console.error(`[SearXNG Docker] Container ${containerName} is already running.`);
+      const rawInspect = String(inspectResult.stdout || '').trim();
+      const [runningRaw, restartPolicyRaw = '', hostPortRaw = '', mountSourceRaw = ''] = rawInspect.split('|');
+      const state = runningRaw.trim().toLowerCase();
+      const restartPolicy = restartPolicyRaw.trim();
+      const hostPort = hostPortRaw.trim();
+      const mountSource = mountSourceRaw.trim().replace(/\\/g, '/');
+      const configMatches =
+        restartPolicy === 'unless-stopped' &&
+        hostPort === String(port) &&
+        (!mountSource || mountSource.toLowerCase() === normalizedSettingsPath.toLowerCase());
+
+      if (state === 'true' && configMatches) {
+        console.error(`[SearXNG Docker] Container ${containerName} is already running with matching config.`);
         return true;
       }
-      if (state === 'false') {
+      if (state === 'false' && configMatches) {
         const startResult = spawnSync('docker', ['start', containerName], { stdio: 'pipe' });
         if (!startResult.error && startResult.status === 0) {
           console.error(`[SearXNG Docker] Started existing container ${containerName}.`);
           return true;
         }
       }
+      if (!configMatches) {
+        console.error(
+          `[SearXNG Docker] Container ${containerName} config mismatch (restart=${restartPolicy || 'none'}, port=${hostPort || 'none'}); recreating.`
+        );
+      }
     }
 
-    const searxngDir = path.resolve(process.cwd(), 'scratch/searxng-config');
     mkdirSync(searxngDir, { recursive: true });
-    const settingsPath = path.resolve(searxngDir, 'settings.yml');
 
     const generatedSecretKey = crypto.randomBytes(32).toString('hex');
     const settingsContent = `use_default_settings: true
@@ -154,8 +173,6 @@ search:
     }
 
     console.error(`[SearXNG Docker] Deploying background SearXNG container on port ${port} with JSON enabled...`);
-    // Convert Windows backslashes to forward slashes for Docker volume compatibility
-    const normalizedSettingsPath = settingsPath.replace(/\\/g, '/');
     const runResult = spawnSync('docker', [
       'run', '-d',
       '--restart', 'unless-stopped',
