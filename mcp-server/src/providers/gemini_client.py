@@ -178,6 +178,107 @@ async def run_live_voice(input_data: dict) -> None:
         )
 
     config = types.LiveConnectConfig(**config_kwargs)
+    duplex = bool(input_data.get("duplex", False))
+
+    if duplex:
+        import base64
+
+        async with client.aio.live.connect(model=model_id, config=config) as session:
+            loop = asyncio.get_running_loop()
+            stop_event = asyncio.Event()
+
+            async def stdin_reader() -> None:
+                while not stop_event.is_set():
+                    line = await loop.run_in_executor(None, sys.stdin.readline)
+                    if not line:
+                        stop_event.set()
+                        break
+                    line = line.strip()
+                    if not line:
+                        continue
+                    try:
+                        evt = json.loads(line)
+                    except Exception:
+                        continue
+                    evt_type = evt.get("type")
+                    if evt_type == "audio" and evt.get("data"):
+                        pcm = base64.b64decode(evt["data"])
+                        mime_type = evt.get("mimeType") or "audio/pcm;rate=16000"
+                        await session.send_realtime_input(
+                            audio=types.Blob(data=pcm, mime_type=mime_type)
+                        )
+                    elif evt_type == "text" and evt.get("text"):
+                        await session.send_client_content(
+                            turns=types.Content(role="user", parts=[types.Part(text=evt["text"])]),
+                            turn_complete=True,
+                        )
+                    elif evt_type == "stop":
+                        stop_event.set()
+                        break
+
+            async def stdout_writer() -> None:
+                new_handle = None
+                user_buf = ""
+                model_buf = ""
+                async for msg in session.receive():
+                    if msg.session_resumption_update and msg.session_resumption_update.resumable:
+                        new_handle = msg.session_resumption_update.new_handle
+                    if msg.server_content:
+                        sc = msg.server_content
+                        if sc.input_transcription and sc.input_transcription.text:
+                            user_buf += sc.input_transcription.text
+                            print(json.dumps({
+                                "type": "transcript_partial",
+                                "role": "user",
+                                "text": sc.input_transcription.text,
+                            }), flush=True)
+                        if sc.output_transcription and sc.output_transcription.text:
+                            model_buf += sc.output_transcription.text
+                            print(json.dumps({
+                                "type": "transcript_partial",
+                                "role": "model",
+                                "text": sc.output_transcription.text,
+                            }), flush=True)
+                        if sc.model_turn and getattr(sc.model_turn, "parts", None):
+                            for part in sc.model_turn.parts:
+                                inline = getattr(part, "inline_data", None)
+                                if inline and getattr(inline, "data", None):
+                                    audio_b64 = base64.b64encode(inline.data).decode("ascii")
+                                    print(json.dumps({
+                                        "type": "audio_chunk",
+                                        "data": audio_b64,
+                                        "mimeType": getattr(inline, "mime_type", None) or "audio/pcm;rate=24000",
+                                    }), flush=True)
+                        if sc.interrupted:
+                            print(json.dumps({"type": "interrupted"}), flush=True)
+                        if sc.turn_complete:
+                            if user_buf.strip():
+                                print(json.dumps({
+                                    "type": "transcript_final",
+                                    "role": "user",
+                                    "text": user_buf.strip(),
+                                    "resume_handle": new_handle,
+                                }), flush=True)
+                            if model_buf.strip():
+                                print(json.dumps({
+                                    "type": "transcript_final",
+                                    "role": "model",
+                                    "text": model_buf.strip(),
+                                    "resume_handle": new_handle,
+                                }), flush=True)
+                            user_buf = ""
+                            model_buf = ""
+                    if stop_event.is_set():
+                        break
+
+            reader_task = asyncio.create_task(stdin_reader())
+            writer_task = asyncio.create_task(stdout_writer())
+            done, pending = await asyncio.wait(
+                {reader_task, writer_task}, return_when=asyncio.FIRST_COMPLETED
+            )
+            for t in pending:
+                t.cancel()
+        return
 
     user_transcript  = ""
     model_transcript = ""
@@ -223,7 +324,11 @@ async def run_live_voice(input_data: dict) -> None:
 # ── updated main dispatcher ───────────────────────────────────────────────────
 async def main():
     try:
-        input_data = json.loads(sys.stdin.read())
+        first_line = sys.stdin.readline()
+        if not first_line:
+            return
+        input_data = json.loads(first_line)
+        # Non-duplex JSON may span multiple lines; if not a complete object above it would have raised.
         mode = input_data.get("mode", "chat")
         if mode == "live_voice":
             await run_live_voice(input_data)

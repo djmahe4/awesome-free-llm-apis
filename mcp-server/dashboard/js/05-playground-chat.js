@@ -896,3 +896,152 @@ pgClearBtn.addEventListener('click', async () => {
 
 // Render initial form
 renderToolForm(activeTool);
+
+// ─── LIVE VOICE (GEMINI DUPLEX WS BRIDGE) ───────────────────────
+const pgVoiceBtn   = document.getElementById('pg-voice-btn');
+const pgVoiceLabel = document.getElementById('pg-voice-label');
+
+let voiceWs = null;
+let voiceActive = false;
+let voiceStream = null;
+let voiceCaptureCtx = null;
+let voiceProcessor = null;
+let voicePlaybackCtx = null;
+let voiceNextPlayTime = 0;
+
+function floatToPcm16(float32Array) {
+  const out = new Int16Array(float32Array.length);
+  for (let i = 0; i < float32Array.length; i++) {
+    const s = Math.max(-1, Math.min(1, float32Array[i]));
+    out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+  }
+  return out;
+}
+
+function enqueuePcm16Playback(base64Data, sampleRate = 24000) {
+  if (!voicePlaybackCtx) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    voicePlaybackCtx = new AudioCtx({ sampleRate });
+    voiceNextPlayTime = voicePlaybackCtx.currentTime;
+  }
+  const bin = atob(base64Data);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const int16 = new Int16Array(bytes.buffer);
+  const float32 = new Float32Array(int16.length);
+  for (let i = 0; i < int16.length; i++) float32[i] = int16[i] / 0x8000;
+
+  const buffer = voicePlaybackCtx.createBuffer(1, float32.length, sampleRate);
+  buffer.copyToChannel(float32, 0);
+  const src = voicePlaybackCtx.createBufferSource();
+  src.buffer = buffer;
+  src.connect(voicePlaybackCtx.destination);
+
+  const startAt = Math.max(voicePlaybackCtx.currentTime, voiceNextPlayTime);
+  src.start(startAt);
+  voiceNextPlayTime = startAt + buffer.duration;
+}
+
+function stopLiveVoice() {
+  voiceActive = false;
+  if (pgVoiceLabel) pgVoiceLabel.textContent = 'Voice';
+  pgVoiceBtn?.classList.remove('btn-primary');
+  pgVoiceBtn?.classList.add('btn-outline');
+  if (pgStatus && pgStatus.textContent.startsWith('Live voice')) {
+    pgStatus.textContent = '';
+  }
+
+  if (voiceProcessor) {
+    try { voiceProcessor.disconnect(); } catch {}
+    voiceProcessor = null;
+  }
+  if (voiceCaptureCtx) {
+    try { voiceCaptureCtx.close(); } catch {}
+    voiceCaptureCtx = null;
+  }
+  if (voiceStream) {
+    voiceStream.getTracks().forEach(t => t.stop());
+    voiceStream = null;
+  }
+  if (voiceWs) {
+    try {
+      if (voiceWs.readyState === WebSocket.OPEN) {
+        voiceWs.send(JSON.stringify({ type: 'stop' }));
+      }
+      voiceWs.close();
+    } catch {}
+    voiceWs = null;
+  }
+  voiceNextPlayTime = 0;
+}
+
+async function startLiveVoice() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    if (pgStatus) pgStatus.textContent = 'Microphone not supported in this browser.';
+    return;
+  }
+
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const wsUrl = `${proto}//${location.host}/ws/voice`;
+  voiceWs = new WebSocket(wsUrl);
+  voiceActive = true;
+  if (pgVoiceLabel) pgVoiceLabel.textContent = 'Stop Voice';
+  pgVoiceBtn?.classList.remove('btn-outline');
+  pgVoiceBtn?.classList.add('btn-primary');
+  if (pgStatus) pgStatus.textContent = 'Live voice connecting...';
+
+  voiceWs.addEventListener('open', async () => {
+    voiceWs.send(JSON.stringify({ type: 'start' }));
+    try {
+      voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      voiceCaptureCtx = new AudioCtx({ sampleRate: 16000 });
+      const source = voiceCaptureCtx.createMediaStreamSource(voiceStream);
+      voiceProcessor = voiceCaptureCtx.createScriptProcessor(4096, 1, 1);
+      voiceProcessor.onaudioprocess = (ev) => {
+        if (!voiceActive || !voiceWs || voiceWs.readyState !== WebSocket.OPEN) return;
+        const pcm16 = floatToPcm16(ev.inputBuffer.getChannelData(0));
+        voiceWs.send(pcm16.buffer);
+      };
+      source.connect(voiceProcessor);
+      voiceProcessor.connect(voiceCaptureCtx.destination);
+      if (pgStatus) pgStatus.textContent = 'Live voice active';
+    } catch (err) {
+      if (pgStatus) pgStatus.textContent = `Mic error: ${err.message}`;
+      stopLiveVoice();
+    }
+  });
+
+  voiceWs.addEventListener('message', (ev) => {
+    try {
+      const msg = JSON.parse(ev.data);
+      if (msg.type === 'audio_chunk' && msg.data) {
+        const rateMatch = /rate=(\d+)/.exec(msg.mimeType || '');
+        enqueuePcm16Playback(msg.data, rateMatch ? parseInt(rateMatch[1], 10) : 24000);
+      } else if (msg.type === 'transcript_final' && msg.text) {
+        if (msg.role === 'user') {
+          addUserBubbleEl(msg.text, 'live_voice', Date.now());
+        } else {
+          const el = addSpinnerBubble('live_voice');
+          renderMarkdown(msg.text).then(html => {
+            if (el.isConnected) replaceSpinnerWithResponse(el, html, null, 'live_voice', Date.now());
+          });
+        }
+      } else if (msg.type === 'interrupted') {
+        voiceNextPlayTime = voicePlaybackCtx ? voicePlaybackCtx.currentTime : 0;
+      } else if (msg.type === 'error') {
+        if (pgStatus) pgStatus.textContent = msg.message || 'Live voice error';
+        if (msg.fallback) stopLiveVoice();
+      }
+    } catch {}
+  });
+
+  voiceWs.addEventListener('close', () => {
+    if (voiceActive) stopLiveVoice();
+  });
+}
+
+pgVoiceBtn?.addEventListener('click', () => {
+  if (voiceActive) stopLiveVoice();
+  else startLiveVoice();
+});
