@@ -672,6 +672,11 @@ export function createExpressApp(): express.Express {
               result = await reverseTool(params);
               break;
             }
+            case 'voice_tool': {
+              const { voiceTool } = await import('./tools/voice-tool.js');
+              result = await voiceTool.execute(params);
+              break;
+            }
             default:
               res.status(400).json({ error: `Unknown tool: ${tool}` });
               return;
@@ -754,20 +759,49 @@ export function createExpressApp(): express.Express {
         }
       });
 
-      // File upload for the Tool Playground chatbox — image/PDF attachments.
+      // File upload for the Tool Playground chatbox — image/PDF/audio attachments.
       // Stored under the selected workspace so vision_tool's boundary check and
       // use-free-llm's file:// resolver (both scoped to workspace_root) can read them back.
+      const ALLOWED_AUDIO_MIMES = new Set(['audio/wav', 'audio/webm', 'audio/mpeg', 'audio/ogg']);
       const uploadStorage = multer.memoryStorage();
       const upload = multer({
         storage: uploadStorage,
         limits: { fileSize: 20 * 1024 * 1024 },
         fileFilter: (_req, file, cb) => {
-          if (file.mimetype.startsWith('image/') || file.mimetype === 'application/pdf') {
+          if (
+            file.mimetype.startsWith('image/') ||
+            file.mimetype === 'application/pdf' ||
+            ALLOWED_AUDIO_MIMES.has(file.mimetype)
+          ) {
             cb(null, true);
           } else {
-            cb(new Error('Only image and PDF files are allowed'));
+            cb(new Error('Only image, PDF, and audio (wav, webm, mpeg, ogg) files are allowed'));
           }
         },
+      });
+
+      app.post('/api/tts', async (req, res) => {
+        if (!checkRateLimit(req, res)) return;
+        try {
+          const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+          if (!text) {
+            res.status(400).json({ error: 'text is required' });
+            return;
+          }
+          const voice = typeof req.body?.voice === 'string' && req.body.voice.trim()
+            ? req.body.voice.trim()
+            : 'af_heart';
+          const speed = typeof req.body?.speed === 'number' && Number.isFinite(req.body.speed)
+            ? req.body.speed
+            : 1.0;
+          const outDir = path.join(os.tmpdir(), 'free-llm-tts');
+          const outputPath = path.join(outDir, `tts-${Date.now()}.wav`);
+          const { synthesizeSpeechLocal } = await import('./tools/media/audio-router.js');
+          const savedPath = await synthesizeSpeechLocal({ text, voice, speed, outputPath });
+          res.json({ ok: true, outputPath: savedPath, voice, speed });
+        } catch (err: any) {
+          res.status(500).json({ error: err?.message || String(err) });
+        }
       });
 
       app.post('/api/upload', upload.single('file'), async (req, res) => {
