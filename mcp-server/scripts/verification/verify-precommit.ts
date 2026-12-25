@@ -628,6 +628,55 @@ async function main() {
   for (const w of findRetrylessRemovals(testFiles)) console.warn(`⚠ ${w.file}: ${w.problem}`);
   console.log('✓ Every test that writes to the temp directory removes it.');
 
+  // 8. Skill bundle /api/tool curl payload check & package.json script target check
+  console.log('\n8. Verifying skill bundle /api/tool payloads and package.json script targets...');
+  const bundlesDir = path.join(mcpDir, 'docs', 'skill', 'bundles');
+  const badCurlExamples: string[] = [];
+  if (fs.existsSync(bundlesDir)) {
+    for (const entry of fs.readdirSync(bundlesDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const skillFile = path.join(bundlesDir, entry.name, 'SKILL.md');
+      if (!fs.existsSync(skillFile)) continue;
+      const content = fs.readFileSync(skillFile, 'utf-8');
+      if (content.includes('/api/tool') && /"args"\s*:/.test(content)) {
+        badCurlExamples.push(path.relative(mcpDir, skillFile));
+      }
+    }
+  }
+  if (badCurlExamples.length > 0) {
+    console.error(`✗ Skill bundle /api/tool curl example uses "args" instead of "params": ${badCurlExamples.join(', ')}`);
+    process.exit(1);
+  }
+  console.log('✓ All skill bundle /api/tool curl examples use "params" instead of "args".');
+
+  const pkgPath = path.join(mcpDir, 'package.json');
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8')) as { scripts?: Record<string, string> };
+  const knownMissingScriptTargets = new Set([
+    'smoke-test:searxng -> scripts/verification/searxng-smoke-test.ts',
+    'samples -> benchmarks/generate-live-samples.ts',
+    'smoke:media -> scripts/smoke/test_media_modalities_smoke.ts',
+  ]);
+  const missingScriptTargets: string[] = [];
+  for (const [scriptName, cmd] of Object.entries(pkg.scripts || {})) {
+    const match = cmd.match(/\b(?:tsx|node)\s+(?:--[^\s]+\s+)*([A-Za-z0-9_./-]+\.(?:ts|js|mjs|cjs))\b/);
+    if (!match) continue;
+    const target = match[1];
+    if (target.startsWith('dist/')) continue; // build output may not exist pre-build
+    if (!fs.existsSync(path.join(mcpDir, target))) {
+      const entry = `${scriptName} -> ${target}`;
+      if (knownMissingScriptTargets.has(entry)) {
+        console.warn(`⚠ Known missing package.json script target: ${entry}`);
+      } else {
+        missingScriptTargets.push(entry);
+      }
+    }
+  }
+  if (missingScriptTargets.length > 0) {
+    console.error(`✗ package.json script targets missing on disk: ${missingScriptTargets.join(', ')}`);
+    process.exit(1);
+  }
+  console.log('✓ No new missing package.json script targets.');
+
   console.log('\n=== All Pre-Commit Checks Passed Successfully ===');
 }
 

@@ -42,7 +42,7 @@ description: Persistent workspace-aware memory across sessions — key-value sto
 ```bash
 curl -s -X POST http://localhost:3000/api/tool \
   -H "Content-Type: application/json" \
-  -d '{"name":"manage_memory","args":{"action":"audit_documentation","workspace_root":"/abs/path","filePaths":["docs/skill/SKILL.md"]}}'
+  -d '{"tool":"manage_memory","params":{"action":"audit_documentation","workspace_root":"/abs/path","filePaths":["docs/skill/SKILL.md"]}}'
 ```
 
 ## Limitations

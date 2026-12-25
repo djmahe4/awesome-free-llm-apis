@@ -53,6 +53,7 @@ Discipline for orchestrating multiple free LLM providers via the `@mcp:free-llm-
 | get_token_stats | [references/get_token_stats.md](references/get_token_stats.md) |
 | index_workspace | [references/index_workspace.md](references/index_workspace.md) |
 | validate_provider | [references/validate_provider.md](references/validate_provider.md) |
+| Dashboard curl debugging | [references/dashboard-curl-debugging.md](references/dashboard-curl-debugging.md) |
 
 ## Limitations
 
