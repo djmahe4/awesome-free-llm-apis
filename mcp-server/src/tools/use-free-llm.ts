@@ -708,19 +708,22 @@ export async function useFreeLLM(input: UseFreeLLMInput): Promise<ChatResponse> 
   const pipeline = new PipelineExecutor();
 
   // Pipeline order:
+  // 0. DecisionRouterMiddleware - Classify workspace routingMode (direct | workspace_context | agentic)
+  //    or handle explicit typed-decision requests before context/memory bloat runs
   // 1. StructuralMarkdownMiddleware - Inject full session memory into agentic requests (v1.0.4)
   // 2. ResponseCache - Check for cached responses
-  // 3. AgenticMiddleware - Handle agentic/reasoning mode if enabled
-  // 4. SearchRouterMiddleware - Free-provider fallback search (Parallel/Tavily/Jina/Brave/SearXNG),
+  // 3. WorkspaceContextMiddleware - Enrich with dirTree/grep/wiki when routingMode !== 'direct'
+  // 4. AgenticMiddleware - Handle agentic/reasoning mode if enabled
+  // 5. SearchRouterMiddleware - Free-provider fallback search (Parallel/Tavily/Jina/Brave/SearXNG),
   //    short-circuits before the LLM routers when google_search/SemanticSearch is requested (v1.0.9)
-  // 5. IntelligentRouter - Select provider/model and execute (includes token management and LLM execution)
+  // 6. IntelligentRouter - Select provider/model and execute (includes token management and LLM execution)
+  pipeline.use(getSharedDecisionRouter());
   pipeline.use(getStructuralMarkdownMiddleware());
   pipeline.use(getSharedResponseCache());
   pipeline.use(getWorkspaceContextMiddleware());
   pipeline.use(getAgenticMiddleware());
   pipeline.use(getSearchRouterMiddleware());
   pipeline.use(getSharedImageRouter());
-  pipeline.use(getSharedDecisionRouter());
   pipeline.use(getSharedRouter());
 
   const wsHash = await workspaceScanner.getWorkspaceHash(workspaceRoot);
