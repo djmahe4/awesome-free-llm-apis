@@ -222,6 +222,12 @@ export class WorkspaceContextMiddleware implements Middleware {
             return;
         }
 
+        if ((context as any).routingMode === 'direct') {
+            console.debug(`[WorkspaceContextMiddleware] routingMode='direct'. Skipping dirTree/grep/wiki context injection.`);
+            await next();
+            return;
+        }
+
         // Check for Github URL in user prompt
         if (userContent) {
             const cleanPrompt = getCleanUserPrompt(userContent);

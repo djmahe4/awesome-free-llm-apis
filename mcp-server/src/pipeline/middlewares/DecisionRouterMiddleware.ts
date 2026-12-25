@@ -70,12 +70,37 @@ export async function decideTyped(req: DecisionRequest): Promise<DecisionResult>
   throw new Error(`All typed-decision providers failed (${errors.join('; ')})`);
 }
 
+export type WorkspaceRoutingMode = 'direct' | 'workspace_context' | 'agentic';
+
+const WORKSPACE_CONTEXT_REGEX = /\b(repo|repository|codebase|workspace|project|file|files|module|modules|function|class|test|tests|bug|error|stack|refactor|implement|edit|update|patch|commit|branch|diff|pr|pipeline|middleware|config|package\.json|tsconfig|readme|wiki|memory|src\/|tests\/)\b|\.(ts|js|tsx|jsx|py|go|rs|json|md|yaml|yml)\b/i;
+const AGENTIC_INTENT_REGEX = /\b(multi[- ]step|decompose|orchestrate|plan and execute|end[- ]to[- ]end|audit the whole|across the repo|architect|migrate)\b/i;
+
+/**
+ * Classifies how much workspace context / orchestration a prompt needs.
+ *   - `agentic`: explicit `agentic: true` or clearly multi-step orchestration prompt
+ *   - `workspace_context`: references files, code, repo state, or project tasks
+ *   - `direct`: general Q&A / one-off prompt that should skip dirTree/grep/wiki bloat
+ */
+export function classifyWorkspaceRouting(prompt: string, explicitAgentic = false): WorkspaceRoutingMode {
+  if (explicitAgentic) return 'agentic';
+  const text = (prompt || '').trim();
+  if (!text) return 'direct';
+  if (AGENTIC_INTENT_REGEX.test(text)) return 'agentic';
+  if (WORKSPACE_CONTEXT_REGEX.test(text)) return 'workspace_context';
+  return 'direct';
+}
+
 export class DecisionRouterMiddleware implements Middleware {
   name = 'DecisionRouterMiddleware';
 
   async execute(context: PipelineContext, next: NextFunction): Promise<void> {
     const decisionReq = (context.request as any)?.decision as DecisionRequest | undefined;
     if (!decisionReq) {
+      const userMsg = context.request.messages?.find(m => m.role === 'user');
+      const userText = typeof userMsg?.content === 'string'
+        ? userMsg.content
+        : (userMsg?.content ? JSON.stringify(userMsg.content) : '');
+      (context as any).routingMode = classifyWorkspaceRouting(userText, context.request.agentic === true);
       await next();
       return;
     }

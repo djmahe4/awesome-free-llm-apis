@@ -1391,17 +1391,19 @@ export class AgenticMiddleware implements Middleware {
                     const questionPrompt = await getIntelligentSystemPrompt({
                         context: userContent,
                         mainPrompt: userContent,
-                        keywords: isAgenticExplicitlyRequested ? ['agentic', 'orchestration', ...userKeywords] : userKeywords,
+                        keywords: userKeywords,
                         memory: (context as any).memoryContext,
                         workspace: (context as any).grepContext,
                         isSubtask: false,
                         workspaceRoot: workspaceRoot
                     });
                     const sysMsg = context.request.messages.find(m => m.role === 'system');
+                    const addition = `${questionPrompt}${groundingGate}`;
                     if (sysMsg) {
-                        sysMsg.content = `${questionPrompt}${groundingGate}`;
+                        const existing = getMessageContent(sysMsg.content).trim();
+                        sysMsg.content = existing ? `${existing}\n\n${addition}` : addition;
                     } else {
-                        context.request.messages.unshift({ role: 'system', content: `${questionPrompt}${groundingGate}` });
+                        context.request.messages.unshift({ role: 'system', content: addition });
                     }
                 } catch (err) {
                     console.error(`[AgenticMiddleware] Failed to inject system prompt: ${err}`);
