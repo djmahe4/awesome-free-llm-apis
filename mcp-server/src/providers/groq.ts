@@ -6,7 +6,7 @@ export class GroqProvider extends BaseProvider {
   id = 'groq';
   baseURL = 'https://api.groq.com/openai/v1/';
   envVar = 'GROQ_API_KEY';
-  rateLimits: RateLimits = { rpm: 30, rpd: 1000 };
+  rateLimits: RateLimits = { rpm: 10, rpd: 100 };
   models: ProviderModel[] = [
     { id: 'openai/gpt-oss-120b', name: 'GPT-OSS 120B' },
     { id: 'openai/gpt-oss-20b', name: 'GPT-OSS 20B' },

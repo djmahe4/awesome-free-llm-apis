@@ -104,7 +104,7 @@ flowchart LR
 
 ### 🎯 Task-Based Model Mapping
 The centralized `TaskClassifier` dynamically classifies the request into a `TaskType` and collapses the routing state to the optimal model tier:
-* **Coding**: `qwen/qwen3-coder-480b-a35b:free` &rarr; `gemini-3.1-flash-lite` &rarr; `codestral-latest`
+* **Coding**: `qwen/qwen3-coder-480b-a35b:free` &rarr; `gemini-3.1-flash-lite` &rarr; `nvidia/nemotron-3.5-lightning:free`
 * **Reasoning**: `deepseek/deepseek-r1` &rarr; `nvidia/nemotron-3-ultra-550b-a55b` &rarr; `z-ai/glm-5.2`
 * **Search / Summarization**: `gemini-3.1-flash-lite` &rarr; `cohere/command-r-plus` &rarr; `mistral-small-latest`
 * **Vision / Multimodal**: `qwen/qwen3.6-27b` &rarr; `meta/llama-3.2-90b-vision-instruct` &rarr; `gemini-3.1-flash-lite`

@@ -2201,6 +2201,13 @@ async function main() {
         console.error('[SearXNG Startup Check Error]:', err?.message || err);
       });
 
+      // Inform user if optional local accelerators (Laya model, grep-ast) are missing
+      import('./utils/env-health-check.js').then(({ checkOptionalLocalTools }) => {
+        checkOptionalLocalTools((msg) => console.error(msg));
+      }).catch(err => {
+        console.error('[Env Health Check Error]:', err?.message || err);
+      });
+
       const serverInstance = app.listen(port, () => {
         console.error(`MCP Dashboard & SSE Server running on http://localhost:${port}`);
         console.error(`Unified endpoint: http://localhost:${port}/mcp`);

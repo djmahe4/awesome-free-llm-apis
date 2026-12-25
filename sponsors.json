@@ -4,9 +4,28 @@
 		"url": "https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=awesome_free_llm_apis_github_sponsorship",
 		"tier": "gold",
 		"until": "2027-06-04",
-		"tagline": "Byteful supplies ethical residential, mobile, ISP, and datacenter proxies, plus scraping and AI automation tools. Use code AWESOMELLM10: 10% off residential proxies.",
+		"tagline": "Byteful supplies ethical residential, mobile, ISP, and datacenter proxies, plus scraping and AI automation tools.",
 		"logoLight": "media/byteful-logo.svg",
 		"logoDark": "media/byteful-logo.svg"
+	},
+	{
+		"name": "Mozhenzhen",
+		"url": "https://mozhenzhen.com/go/awesome-free-llm-apis",
+		"tier": "gold",
+		"until": "2027-01-11",
+		"tagline": "Compare AI prices & verify models free",
+		"logoLight": "media/mozhenzhen-logo-light.png",
+		"logoDark": "media/mozhenzhen-logo-dark.png"
+	},
+	{
+		"name": "Scrape.ly",
+		"link": "scrapely",
+		"url": "https://scrape.ly/mcp?utm_source=awesome-free-llm-apis&utm_medium=sponsor&utm_campaign=gold-2026-12",
+		"tier": "gold",
+		"collective": "guest-6eadf2ee",
+		"tagline": "Scrape.ly: web scraping and live web data for AI agents, via MCP or API.",
+		"logoLight": "media/scrapely-logo-light.png",
+		"logoDark": "media/scrapely-logo-dark.png"
 	},
 	{
 		"name": "Okapi",
@@ -40,5 +59,14 @@
 		"collective": "testmuai",
 		"logoLight": "media/testmu-logo-light.svg",
 		"logoDark": "media/testmu-logo-dark.svg"
+	},
+	{
+		"name": "Proxy-Seller",
+		"link": "proxyseller",
+		"url": "https://proxy-seller.com/?partner=9444ABCEC4F84C2C",
+		"tier": "sponsor",
+		"until": "2027-01-21",
+		"logoLight": "media/proxy-seller-logo-light.png",
+		"logoDark": "media/proxy-seller-logo-dark.png"
 	}
 ]

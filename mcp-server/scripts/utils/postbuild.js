@@ -157,6 +157,14 @@ try {
   console.warn('Warning: SearXNG Docker deployment check skipped. Details:', err.message);
 }
 
+// Step 3b: Check optional local accelerators (Ollama Laya model & grep-ast)
+try {
+  const { checkOptionalLocalTools } = await import('../../dist/utils/env-health-check.js');
+  checkOptionalLocalTools((msg) => console.warn(msg));
+} catch (err) {
+  console.warn('Warning: Optional local tool check skipped. Details:', err.message);
+}
+
 // Step 4: Ensure cyber tools index is synchronized
 try {
   const cyberToolsPath = resolve(root, 'external/cyber-tools-index/tools_config.json');
