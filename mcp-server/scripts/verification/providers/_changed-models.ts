@@ -40,6 +40,8 @@ export const CHANGED_MODELS: Record<string, ChangedModels> = {
   },
   kilocode: {
     added: [
+      'openrouter/free',
+      'stealth/glyph-cluster',
       'tencent/hy3:free',
       'nvidia/nemotron-3.5-lightning:free',
       'cohere/north-mini-code:free',
@@ -48,10 +50,10 @@ export const CHANGED_MODELS: Record<string, ChangedModels> = {
       'kilo-auto/free',
       'inclusionai/ling-3.1-flash',
       'apodex/apodex-1.1-mini:free',
-      'dots-studio/dots-3-note-preview:free',
       'nvidia/nemotron-3.5-super-vl:free',
     ],
     removed: [
+      'dots-studio/dots-3-note-preview:free',
       'poolside/laguna-s-2.1:free',
       'poolside/laguna-xs-2.1:free',
       'liquid/lfm-2.5-2.6b:free',
@@ -99,13 +101,13 @@ export const CHANGED_MODELS: Record<string, ChangedModels> = {
       'apodex/apodex-1.1-mini:free',
       'inclusionai/ling-3.0-flash-sante:free',
       'qwen/qwen3.8-27b:free',
-      'dots-studio/dots-3-note-preview:free',
       'nvidia/nemotron-3.5-lightning:free',
       'nvidia/nemotron-3-ultra-550b-a55b:free',
       'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
       'nvidia/nemotron-3.5-super-vl:free',
     ],
     removed: [
+      'dots-studio/dots-3-note-preview:free',
       'poolside/laguna-s-2.1:free',
       'poolside/laguna-xs-2.1:free',
       'liquid/lfm-2.5-2.6b:free',
@@ -126,9 +128,9 @@ export const CHANGED_MODELS: Record<string, ChangedModels> = {
     added: [
       'gpt-oss:20b',
       'mistral-Nemo-Instruct-2407',
-      'codestral-latest',
     ],
     removed: [
+      'codestral-latest',
       'minimax-m2.7',
       'nemotron-3-nano:30b',
       'DeepSeek-V4-Flash-0731',
@@ -141,10 +143,9 @@ export const CHANGED_MODELS: Record<string, ChangedModels> = {
     ],
   },
   siliconflow: {
-    added: [
-      'XingChenAGI/Xing4.0-29B',
-    ],
+    added: [],
     removed: [
+      'XingChenAGI/Xing4.0-29B',
       'deepseek-ai/DeepSeek-R1-Distill-Qwen-7B',
       'Qwen/Qwen3-8B',
     ],
