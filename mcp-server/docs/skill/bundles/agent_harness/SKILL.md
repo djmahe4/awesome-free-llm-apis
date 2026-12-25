@@ -44,9 +44,7 @@ description: Multi-agent declarative harness — deploy/resume/reorchestrate res
 ## Dashboard HTTP Endpoint (RT Testing)
 
 ```bash
-curl -s -X POST http://localhost:3000/api/tool \
-  -H "Content-Type: application/json" \
-  -d '{"name":"agent_harness","args":{"action":"runs"}}'
+curl -s http://localhost:3000/api/harness/runs
 ```
 
 ## Limitations
