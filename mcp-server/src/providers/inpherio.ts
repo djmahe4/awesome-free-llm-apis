@@ -3,7 +3,7 @@ import type { ProviderModel, RateLimits } from './types.js';
 
 /**
  * Inpherio — UK inference marketplace with permanent free tier (no credit card).
- * 100 free calls/day shared across models; 10 calls/hour per model.
+ * 25 free calls/day (20,000 tokens/day) shared across models; 8–15 calls/hour per model.
  * Response header `X-Inpherio-Free-Tier` indicates whether a call used the free tier.
  */
 export class InpherioProvider extends BaseProvider {
@@ -11,7 +11,7 @@ export class InpherioProvider extends BaseProvider {
   readonly name = 'Inpherio';
   readonly baseURL = 'https://inpherio.co.uk/v1/';
   readonly envVar = 'INPHERIO_API_KEY';
-  readonly rateLimits: RateLimits = { rpd: 100 };
+  readonly rateLimits: RateLimits = { rpd: 25 };
 
   readonly models: ProviderModel[] = [
     { id: 'qwen3.5:2b', name: 'Qwen 3.5 2B' },
