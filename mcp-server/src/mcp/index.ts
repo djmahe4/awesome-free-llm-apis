@@ -6,6 +6,7 @@ import {
 } from '@modelcontextprotocol/sdk/types.js';
 import { useFreeLLM } from '../tools/use-free-llm.js';
 import { visionTool } from '../tools/vision-tool.js';
+import { voiceTool } from '../tools/voice-tool.js';
 import { loadSkillPrompt } from '../tools/load-skill-prompt.js';
 import { executeSkill } from '../tools/execute-skill.js';
 // v1.0.5 Deprecated: Unnecessary feature (Remove this comment and import in new update)
@@ -1088,6 +1089,11 @@ export async function createMCPServer(): Promise<Server> {
           },
           required: ['action']
         }
+      },
+      {
+        name: voiceTool.name,
+        description: voiceTool.description,
+        inputSchema: voiceTool.inputSchema,
       }
     ],
   }));
@@ -1239,6 +1245,13 @@ export async function createMCPServer(): Promise<Server> {
       } else if (name === 'reverse_tool') {
         const { reverseTool } = await import('../tools/reverse-tool.js');
         const result = await reverseTool(args as any);
+        const formatted = formatToolResult(name, result, args as any);
+        response = {
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
+        };
+      } else if (name === 'voice_tool') {
+        const result = await voiceTool.execute(args as any);
         const formatted = formatToolResult(name, result, args as any);
         response = {
           content: [{ type: 'text' as const, text: formatted.text }],
