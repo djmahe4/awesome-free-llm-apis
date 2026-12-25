@@ -130,8 +130,27 @@ Never claim you ran a command or observed real output — you only ever propose 
 
 async function callCoachLLM(messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>, sessionId: string, toolContext?: { registeredTools: Array<{ name: string; category: CyberToolsRegistryCategory; githubUrl: string }>; dependencyCommands: Array<{ file: string; command: string }>; invokedTools: string[] }): Promise<string> {
     const { useFreeLLM } = await import('./use-free-llm.js');
+    const finalMessages = [...messages];
+    if (toolContext) {
+        const contextLines: string[] = [];
+        if (toolContext.registeredTools.length > 0) {
+            contextLines.push(`Registered tools (${toolContext.registeredTools.length}): ${toolContext.registeredTools.map(t => `${t.name} [${t.category}]`).join(', ')}`);
+        }
+        if (toolContext.dependencyCommands.length > 0) {
+            contextLines.push(`Workspace commands: ${toolContext.dependencyCommands.map(d => `${d.file}: ${d.command}`).join(' | ')}`);
+        }
+        if (toolContext.invokedTools.length > 0) {
+            contextLines.push(`Invoked tools: ${toolContext.invokedTools.join(', ')}`);
+        }
+        if (contextLines.length > 0) {
+            finalMessages.push({
+                role: 'system',
+                content: `Available tool context:\n${contextLines.join('\n')}`
+            });
+        }
+    }
     const result = await useFreeLLM({
-        messages,
+        messages: finalMessages,
         taskType: TaskType.Cyber,
         sessionId,
         isOnePass: true
@@ -370,17 +389,22 @@ export async function cyberTool(input: CyberToolInput) {
             if (!input.toolName) throw new Error('toolName required for wiki_lookup action');
             const wiki = new WikiMemory(CYBER_WIKI_NAMESPACE);
             const pagePath = input.toolName + '/flags_and_troubleshooting';
-            let page = await wiki.read(pagePath);
+            const page = await wiki.read(pagePath);
             if (!page) {
-                const defaultContent = '# ' + input.toolName + ' Flags & Troubleshooting\n\nDefault operational flags and guidance for ' + input.toolName + '.';
-                await safeWikiWrite(failures, wiki, pagePath, defaultContent, ['cyber', 'tool-guide', input.toolName]);
-                page = await wiki.read(pagePath);
+                isError = true;
+                result = {
+                    success: false,
+                    toolName: input.toolName,
+                    wikiPage: null,
+                    error: 'Wiki page not found'
+                };
+            } else {
+                result = {
+                    success: true,
+                    toolName: input.toolName,
+                    wikiPage: page
+                };
             }
-            result = {
-                success: !!page,
-                toolName: input.toolName,
-                wikiPage: page || null
-            };
         } else if (action === 'learn') {
             const level = input.level || 'beginner';
             const wiki = new WikiMemory(CYBER_WIKI_NAMESPACE);
@@ -413,9 +437,7 @@ export async function cyberTool(input: CyberToolInput) {
                     let configPath = input.repoPath ? path.join(input.repoPath, 'tools_config.json') : '';
                     if (!configPath || !existsSync(configPath)) {
                         const candidates = [
-                            path.resolve(process.cwd(), 'external/cyber-tools-index/tools_config.json'),
-                            path.resolve(process.cwd(), 'tests/context/cybersec-toolkit/tools_config.json'),
-                            path.resolve(process.cwd(), 'scratch/cybersec-toolkit/tools_config.json')
+                            path.resolve(process.cwd(), 'external/cyber-tools-index/tools_config.json')
                         ];
                         for (const c of candidates) {
                             if (existsSync(c)) {
@@ -582,7 +604,7 @@ export async function cyberTool(input: CyberToolInput) {
                     const pending = manifest.nodes.filter(n => n.status === 'pending').length;
                     const errors = manifest.nodes.filter(n => n.status === 'error').length;
                     const next = manifest.nodes.find(n => n.status === 'pending');
-                    result = {
+                    return result = {
                         success: true,
                         sessionId,
                         toolName: manifest.toolName,
@@ -590,9 +612,9 @@ export async function cyberTool(input: CyberToolInput) {
                         done, pending, errors,
                         pctComplete: Math.round((done / manifest.totalNodes) * 100),
                         nextNodeId: next?.id ?? null,
-                        wikiPagesWritten: manifest.wikiPagesWritten
+                        wikiPagesWritten: manifest.wikiPagesWritten,
+                        ...(failures.length > 0 ? { persisted: false, persistWarnings: [...failures] } : {})
                     };
-                    return result;
                 }
 
                 let targetNode: DagNode | undefined;
@@ -604,8 +626,14 @@ export async function cyberTool(input: CyberToolInput) {
                 }
 
                 if (!targetNode) {
-                    result = { success: true, message: 'All DAG nodes complete', totalNodes: manifest.totalNodes, completedNodes: manifest.completedNodes, pctComplete: 100 };
-                    return result;
+                    return result = {
+                        success: true,
+                        message: 'All DAG nodes complete',
+                        totalNodes: manifest.totalNodes,
+                        completedNodes: manifest.completedNodes,
+                        pctComplete: 100,
+                        ...(failures.length > 0 ? { persisted: false, persistWarnings: [...failures] } : {})
+                    };
                 }
 
                 // Rehydrate items from source repo files on demand
@@ -647,7 +675,13 @@ export async function cyberTool(input: CyberToolInput) {
                     // failed node look finished and blocked its retry. It stays pending so the same call can be repeated.
                     targetNode.error = `model call failed: ${err?.message || err}`;
                     isError = true;
-                    return result = { success: false, nodeId: targetNode.id, status: 'pending', error: `Could not analyse node ${targetNode.id}: ${err?.message || err}. It stays pending; call again to retry.` };
+                    return result = {
+                        success: false,
+                        nodeId: targetNode.id,
+                        status: 'pending',
+                        error: `Could not analyse node ${targetNode.id}: ${err?.message || err}. It stays pending; call again to retry.`,
+                        ...(failures.length > 0 ? { persisted: false, persistWarnings: [...failures] } : {})
+                    };
                 }
 
                 for (const item of targetNode.items) {

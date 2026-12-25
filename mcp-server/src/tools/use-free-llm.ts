@@ -219,10 +219,13 @@ export async function resolveFileRefs(
       ].filter(Boolean).map(r => r!.replace(/\\/g, '/'));
 
       const isAuthorized = allowedRoots.some(root => {
+        const cleanRoot = root.replace(/\/+$/, '');
         if (process.platform === 'win32' && /^[A-Za-z]:\//.test(normAbs)) {
-          return normAbs.toLowerCase().startsWith(root.toLowerCase());
+          const lowerAbs = normAbs.toLowerCase();
+          const lowerRoot = cleanRoot.toLowerCase();
+          return lowerAbs === lowerRoot || lowerAbs.startsWith(lowerRoot + '/');
         }
-        return normAbs.startsWith(root);
+        return normAbs === cleanRoot || normAbs.startsWith(cleanRoot + '/');
       });
 
       if (!isAuthorized) {
@@ -1160,8 +1163,11 @@ export async function executeServerToolCall(call: ParsedToolCall, workspaceRoot?
         throw new Error('read_file requires `path`.');
       }
       const resolved = path.resolve(workspaceRoot || process.cwd(), rawPath);
-      if (workspaceRoot && !resolved.startsWith(path.resolve(workspaceRoot))) {
-        throw new Error('read_file path is outside workspace_root.');
+      if (workspaceRoot) {
+        const resolvedRoot = path.resolve(workspaceRoot);
+        if (resolved !== resolvedRoot && !resolved.startsWith(resolvedRoot + path.sep)) {
+          throw new Error('read_file path is outside workspace_root.');
+        }
       }
       const content = await fs.readFile(resolved, 'utf-8');
       result = { path: resolved, content };

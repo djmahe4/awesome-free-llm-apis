@@ -404,14 +404,14 @@ export function calculateQuantumMetrics(state: QuantumCircuitState, durationMs: 
   };
 
   if (llmStats) {
-    const rawTokens = llmStats.rawTokensEstimate || 100;
-    const compTokens = llmStats.compressedTokensEstimate || rawTokens;
+    const rawTokens = llmStats.rawTokensEstimate ?? 0;
+    const compTokens = llmStats.compressedTokensEstimate ?? rawTokens;
     const savings = rawTokens > 0 ? Math.max(0, Math.round(((rawTokens - compTokens) / rawTokens) * 100)) : 0;
     telemetry.tokenEfficiencyMatrix = {
       rawPromptTokens: rawTokens,
       compressedPromptTokens: compTokens,
       tokenSavingsPct: savings,
-      symbolDensity: llmStats.symbolDensity || 0.5,
+      symbolDensity: llmStats.symbolDensity ?? 0,
       tokensPerBranch: Math.round((compTokens / n) * 10) / 10,
       tokensPerSecond: llmStats.llmInferenceMs ? Math.round((compTokens / (llmStats.llmInferenceMs / 1000))) : undefined,
     };
@@ -565,7 +565,7 @@ async function callAnalyzeLLM(state: QuantumCircuitState, query: string, tempera
   const llmInferenceMs = Date.now() - llmStart;
 
   const choices: Array<{ message?: { content?: string } }> = Array.isArray((result as any)?.choices) ? (result as any).choices : [];
-  const content = choices.map(c => c?.message?.content ?? '').filter(Boolean).join('\n\n') || '(no response generated)';
+  const content = choices.map(c => c?.message?.content ?? '').filter(Boolean).join('\n\n').trim();
   return { content, stats, llmInferenceMs, rawPrompt };
 }
 
@@ -635,6 +635,10 @@ export async function quantumTool(input: QuantumToolInput) {
       const state = requireSession(sessionId);
       if (!input.query) throw new Error('query is required for action:"analyze"');
       const { content, stats, llmInferenceMs, rawPrompt } = await callAnalyzeLLM(state, input.query, input.temperature ?? 0.7, sessionId);
+      if (!content) {
+        isError = true;
+        result = { success: false, sessionId, error: 'LLM returned empty response' };
+      } else {
       const entry = { id: `resp-${Date.now()}`, timestamp: Date.now(), step: state.step, role: 'assistant' as const, content, query: input.query };
       state.llmResponses.push(entry);
       if (state.llmResponses.length > 10) {
@@ -672,6 +676,7 @@ export async function quantumTool(input: QuantumToolInput) {
       const durationMs = Date.now() - start;
       const telemetry = calculateQuantumMetrics(state, durationMs, { ...stats, llmInferenceMs });
       result = { success: true, sessionId, response: entry, feedback, telemetry };
+      }
     } else {
       throw new Error(`Unknown quantum_tool action: ${action}`);
     }

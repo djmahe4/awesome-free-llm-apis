@@ -15,8 +15,6 @@ let descriptionsCache: Record<string, string> | null = null;
 function candidatePaths(repoPath?: string): string[] {
   const roots = repoPath ? [repoPath] : [
     path.resolve(process.cwd(), 'external/cyber-tools-index'),
-    path.resolve(process.cwd(), 'tests/context/cybersec-toolkit'),
-    path.resolve(process.cwd(), 'scratch/cybersec-toolkit'),
   ];
   return roots.map(r => path.join(r, 'tools_config.json'));
 }
