@@ -17,6 +17,6 @@ export class VaayaProvider extends BaseProvider {
     { id: 'deepseek/deepseek-v4-flash:free', name: 'DeepSeek V4 Flash (Free)' },
     { id: 'google/gemma-4-26b-a4b-it:free', name: 'Gemma 4 26B A4B IT (Free)' },
     { id: 'openai/gpt-oss-20b:free', name: 'GPT-OSS 20B (Free)' },
-    { id: 'qwen/qwen3-embedding-8b:free', name: 'Qwen3 Embedding 8B (Free)' },
+    // Note: qwen/qwen3-embedding-8b:free is embeddings-only (/embeddings), not supported by BaseProvider.chat()
   ];
 }
