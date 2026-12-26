@@ -9,7 +9,7 @@ describe('Playground SSE streaming', () => {
 
   it('passes stream: true only when tool is use_free_llm', () => {
     expect(source).toContain("const isStreamingTool = activeTool.id === 'use_free_llm'");
-    expect(source).toContain('if (isStreamingTool) reqBody.stream = true');
+    expect(source).toContain('if (isStreamingTool) params.stream = true');
   });
 
   it('reads SSE chunks via response.body.getReader() when content-type is text/event-stream', () => {
