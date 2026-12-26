@@ -172,7 +172,7 @@ export function attachLiveVoiceBridge(
       const initPayload = {
         mode: 'live_voice',
         duplex: true,
-        model: startMsg.model ?? 'gemini-2.0-flash-live-001',
+        model: startMsg.model ?? 'gemini-3.8-live',
         voice: startMsg.voice ?? 'Kore',
         system_instruction: startMsg.system_instruction ?? '',
         resume_handle: startMsg.resume_handle,

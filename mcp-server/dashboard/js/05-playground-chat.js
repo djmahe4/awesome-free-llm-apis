@@ -820,8 +820,8 @@ pgRunBtn.addEventListener('click', async () => {
 
   try {
     const isStreamingTool = activeTool.id === 'use_free_llm';
+    if (isStreamingTool) params.stream = true;
     const reqBody = { tool: activeTool.id, params };
-    if (isStreamingTool) reqBody.stream = true;
     const r = await fetch('/api/tool', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(reqBody) });
     const contentType = r.headers?.get?.('content-type') || '';
     const replyTs = Date.now();
@@ -860,7 +860,7 @@ pgRunBtn.addEventListener('click', async () => {
           if (chunk.model) respModel = chunk.model;
           if (chunk.provider) respProvider = chunk.provider;
           if (chunk.latencyMs != null) streamLatencyMs = chunk.latencyMs;
-          const delta = chunk.delta ?? chunk.text ?? chunk.content ?? chunk.token ?? '';
+          const delta = chunk.delta ?? chunk.chunk ?? chunk.text ?? chunk.content ?? chunk.token ?? '';
           if (typeof delta === 'string' && delta) fullText += delta;
         } else {
           fullText += payload;

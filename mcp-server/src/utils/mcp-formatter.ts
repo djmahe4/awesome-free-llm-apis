@@ -55,8 +55,10 @@ export function formatToolResult(
   opts?: FormatToolResultOptions
 ): FormattedToolResult {
   const isError = detectIsError(result);
-  const page = Math.max(1, Math.floor(opts?.page ?? 1));
-  const pageSize = Math.max(1, Math.floor(opts?.pageSize ?? 20));
+  const rawPage = Number(opts?.page);
+  const rawPageSize = Number(opts?.pageSize);
+  const page = Number.isFinite(rawPage) ? Math.max(1, Math.floor(rawPage)) : 1;
+  const pageSize = Number.isFinite(rawPageSize) ? Math.max(1, Math.floor(rawPageSize)) : 20;
 
   const sections: string[] = [`## ${toolName}`];
   sections.push(isError ? '**Status**: Error' : '**Status**: OK');

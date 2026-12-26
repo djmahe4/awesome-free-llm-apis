@@ -1,6 +1,6 @@
 {
   "name": "free-llm-mcp-server",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "type": "module",
   "description": "MCP server for free LLM APIs",
   "bin": {
@@ -71,7 +71,10 @@
     "qs": "^6.16.0",
     "yaml": "^2.8.3",
     "@grpc/grpc-js": "^1.14.6",
-    "minimatch": "^11.0.1"
+    "minimatch": "^11.0.1",
+    "domutils": "^4.1.2",
+    "css-what": "^8.1.0",
+    "parse5": "^8.1.1"
   },
   "devDependencies": {
     "@ast-grep/cli": "^0.45.3",
