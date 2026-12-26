@@ -12,7 +12,7 @@ describe('WorkspaceLockManager & skill-writer Preloading', () => {
   });
 
   afterEach(async () => {
-    await fs.rm(tmpDir, { recursive: true, force: true });
+    await fs.rm(tmpDir, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
   });
 
   it('acquires and checks workspace lock state', async () => {

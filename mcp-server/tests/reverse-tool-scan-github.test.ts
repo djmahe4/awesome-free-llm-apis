@@ -13,7 +13,7 @@ describe('reverseTool scan_github action', () => {
   });
 
   afterEach(() => {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
   });
 
   it('rejects scan_github if authorization framing is missing', async () => {

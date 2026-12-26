@@ -10,7 +10,7 @@ import * as os from 'node:os';
 
 const fixture = path.resolve(__dirname, 'fixtures/models/tiny.gguf');
 const dirs: string[] = [];
-afterAll(() => { for (const d of dirs) fs.rmSync(d, { recursive: true, force: true }); });
+afterAll(() => { for (const d of dirs) fs.rmSync(d, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 }); });
 const copyOf = () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rev-collide-'));
     dirs.push(dir);

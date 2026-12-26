@@ -16,7 +16,7 @@ describe('ReaProxy Tool Execution, Timeouts, Buffering and Caps', () => {
   });
 
   afterEach(() => {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
   });
 
   it('reassembles partial writes split across chunks', async () => {

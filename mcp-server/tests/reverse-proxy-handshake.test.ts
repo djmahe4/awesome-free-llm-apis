@@ -16,7 +16,7 @@ describe('ReaProxy Handshake & Tool Categorization', () => {
   });
 
   afterEach(() => {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
   });
 
   it('performs strict handshake in exact order and populates callable/blocked tools', async () => {
