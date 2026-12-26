@@ -281,7 +281,10 @@ export async function manageMemory(input: ManageMemoryInput) {
             if (!taskId) throw new Error('eisenhower_complete requires `taskId`.');
             const productivity = memoryManager.getProductivity(wsHash, workspaceRoot);
             const updatedTask = await productivity.completeTask(taskId);
-            return { success: true, task: updatedTask ?? null };
+            if (!updatedTask) {
+                return { success: false, error: `Task "${taskId}" not found`, task: null };
+            }
+            return { success: true, task: updatedTask };
         }
         case 'pomodoro_start': {
             if (!label) throw new Error('pomodoro_start requires `label`.');
@@ -293,7 +296,10 @@ export async function manageMemory(input: ManageMemoryInput) {
             if (!sessionRefId) throw new Error('pomodoro_stop requires `sessionRefId`.');
             const productivity = memoryManager.getProductivity(wsHash, workspaceRoot);
             const stopped = await productivity.stopPomodoro(sessionRefId, aborted ?? false);
-            return { success: true, session: stopped ?? null };
+            if (!stopped) {
+                return { success: false, error: `Pomodoro session "${sessionRefId}" not found`, session: null };
+            }
+            return { success: true, session: stopped };
         }
         case 'pomodoro_list': {
             const productivity = memoryManager.getProductivity(wsHash, workspaceRoot);
@@ -329,7 +335,10 @@ export async function manageMemory(input: ManageMemoryInput) {
             if (!nodeId) throw new Error('node_review requires `nodeId`.');
             const dag = memoryManager.getDag(wsHash, workspaceRoot);
             const updatedNode = await dag.reviewNode(nodeId);
-            return { success: true, node: updatedNode ?? null };
+            if (!updatedNode) {
+                return { success: false, error: `Node "${nodeId}" not found`, node: null };
+            }
+            return { success: true, node: updatedNode };
         }
         case 'graph_query': {
             const dag = memoryManager.getDag(wsHash, workspaceRoot);

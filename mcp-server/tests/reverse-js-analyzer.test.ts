@@ -13,7 +13,7 @@ describe('Reverse JavaScript & TypeScript Analyzer', () => {
   });
 
   afterEach(() => {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
   });
 
   it('extracts routes from Express, Fastify, and router instances', async () => {

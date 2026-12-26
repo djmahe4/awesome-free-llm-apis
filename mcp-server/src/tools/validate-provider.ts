@@ -38,8 +38,7 @@ export async function validateProvider(providerId: string) {
     } catch (err: any) {
         return {
             success: false,
-            message: `Live health check failed: ${err.message}`,
-            error: err.stack
+            message: `Live health check failed: ${err.message}`
         };
     }
 }

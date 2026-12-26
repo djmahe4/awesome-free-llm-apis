@@ -30,6 +30,23 @@ export class NvidiaProvider extends BaseProvider {
     { id: 'meta/llama-3.2-90b-vision-instruct', name: 'Llama 3.2 90B Vision' },
     { id: 'moonshotai/kimi-k3', name: 'Kimi K3' },
     { id: 'openai/gpt-oss-20b', name: 'GPT-OSS 20B' },
+    { id: 'thinkingmachines/inkling-2-small', name: 'ThinkingMachines Inkling 2 Small' },
+    { id: 'thinkingmachines/inkling-2-mini', name: 'ThinkingMachines Inkling 2 Mini' },
     { id: 'black-forest-labs/flux-3-image-klein', name: 'FLUX.3 Image Klein (GenAI T2I)' },
   ];
+
+  async decide(payload: { state: string; questions: Record<string, unknown>; model?: string; timeoutMs?: number }): Promise<any> {
+    this.checkRateLimit();
+    const apiKey = this.getApiKey();
+    if (!apiKey) throw new Error('NVIDIA_API_KEY not configured');
+    const res = await fetch('https://integrate.api.nvidia.com/v1/decisions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: payload.model || 'perplexity-ai/pplx-decider-v1.3', state: payload.state, questions: payload.questions }),
+      signal: AbortSignal.timeout(payload.timeoutMs ?? 30_000),
+    });
+    if (!res.ok) throw new Error(`NVIDIA Decision HTTP ${res.status}: ${await res.text()}`);
+    this.recordRequest();
+    return res.json();
+  }
 }

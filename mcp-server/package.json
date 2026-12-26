@@ -1,6 +1,6 @@
 {
   "name": "free-llm-mcp-server",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "type": "module",
   "description": "MCP server for free LLM APIs",
   "bin": {
@@ -49,12 +49,14 @@
     "multer": "^2.2.0",
     "node-fetch": "^3.3.2",
     "node-localstorage": "^3.0.5",
+    "node-record-lpcm16": "^1.0.1",
     "quickjs-emscripten": "^0.29.0",
     "remark": "^15.0.1",
     "remark-parse": "^11.0.0",
     "ts-morph": "^28.0.0",
     "unist-util-visit": "^5.1.0",
     "vectra": "^0.15.0",
+    "ws": "^8.23.4",
     "yaml": "^2.8.3",
     "zod": "^4.6.7"
   },
@@ -69,7 +71,10 @@
     "qs": "^6.16.0",
     "yaml": "^2.8.3",
     "@grpc/grpc-js": "^1.14.6",
-    "minimatch": "^11.0.1"
+    "minimatch": "^11.0.1",
+    "domutils": "^4.1.2",
+    "css-what": "^8.1.0",
+    "parse5": "^8.1.1"
   },
   "devDependencies": {
     "@ast-grep/cli": "^0.45.3",
@@ -79,6 +84,7 @@
     "@types/express": "^5.0.6",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^22.20.5",
+    "@types/ws": "^8.18.2",
     "@vitest/coverage-v8": "^5.0.5",
     "tsx": "^4.23.15",
     "typescript": "^5.4.5",

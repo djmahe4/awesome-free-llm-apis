@@ -55,3 +55,16 @@ pip install numpy pillow opencv-python torch torchvision torchaudio pymupdf
 
 1. Action-specific JSON (AST findings, artifact metadata, evidence bundle IDs, capability status).
 2. Evidence entries carry SHA-256 IDs with discrepancy tracking for reproducibility.
+
+## Additional Actions
+- `abort` — cancels an active reverse-engineering job.
+- `list_capabilities` — lists available reverse-engineering capabilities.
+- `infer_layer_roles` — infers semantic roles of model layers.
+- `trace_layer_execution` — traces execution through model layers.
+- `reconstruct_training_samples` — reconstructs candidate training samples.
+- `extract_model_layer` — extracts an individual model layer.
+- `analyze_model_layer` — analyzes weights/structure of a model layer.
+- `assemble_moe` — assembles Mixture-of-Experts routing artifacts.
+- `run_reasoning_model` — executes a reasoning-model analysis pass.
+- `program_weight_space` — applies programmatic weight-space transformations.
+- `animate_concept` — generates an animated concept visualization artifact.

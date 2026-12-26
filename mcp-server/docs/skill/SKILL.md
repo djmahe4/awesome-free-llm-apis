@@ -53,6 +53,7 @@ Discipline for orchestrating multiple free LLM providers via the `@mcp:free-llm-
 | get_token_stats | [references/get_token_stats.md](references/get_token_stats.md) |
 | index_workspace | [references/index_workspace.md](references/index_workspace.md) |
 | validate_provider | [references/validate_provider.md](references/validate_provider.md) |
+| Dashboard curl debugging | [references/dashboard-curl-debugging.md](references/dashboard-curl-debugging.md) |
 
 ## Limitations
 
@@ -74,18 +75,19 @@ Discipline for orchestrating multiple free LLM providers via the `@mcp:free-llm-
 --- 5. REASONING / PLANNING PROVIDERS ---
 (Critical for agentic subtask decomposition, ordered by active model count)
 
-nvidia       (12 models)
+nvidia       (14 models)
 pollinations (9 models)
-openrouter   (9 models)
-kilocode     (8 models)
+openrouter   (8 models)
+kilocode     (7 models)
 cloudflare   (4 models)
 huggingface  (4 models)
 runcrate     (4 models)
 gonka        (3 models)
 ovhcloud     (3 models)
 modelscope   (3 models)
-siliconflow  (1 model)
+inpherio     (3 models)
+clod         (3 models)
+gemini       (2 models)
 cohere       (1 model)
-gemini       (1 model)
 groq         (1 model)
 ```

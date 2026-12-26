@@ -819,41 +819,122 @@ pgRunBtn.addEventListener('click', async () => {
   }, 800);
 
   try {
-    const r    = await fetch('/api/tool', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ tool: activeTool.id, params }) });
-    const data = await r.json();
-    const latencyMs = data.latencyMs ?? null;
-    const replyTs   = Date.now();
+    const isStreamingTool = activeTool.id === 'use_free_llm';
+    if (isStreamingTool) params.stream = true;
+    const reqBody = { tool: activeTool.id, params };
+    const r = await fetch('/api/tool', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(reqBody) });
+    const contentType = r.headers?.get?.('content-type') || '';
+    const replyTs = Date.now();
 
-    if (data.ok === false || !r.ok) {
-      const errMsg = data.error || 'Unknown error';
-      const errTurn = { role: 'error', tool: activeTool.id, content: errMsg, ts: replyTs, workspaceRoot: ws || undefined };
-      chatHistory.push(errTurn);
-      saveTurn(activeSessionId, errTurn);
-      spinnerEl.replaceWith(addErrorBubbleEl(errMsg, activeTool.id, replyTs));
-      pgStatus.textContent = '✗ Failed'; pgStatus.style.color = 'var(--accent-red)';
-    } else {
-      const html    = await renderResponse(data);
-      const rawText = (data.result ?? data);
-      const nestedText = rawText?.content ?? rawText?.response;
-      const content = typeof rawText === 'string' ? rawText
-        : (typeof nestedText === 'string' ? nestedText : JSON.stringify(rawText, null, 2));
-      const respModel = data.result?.model;
-      const respProvider = data.result?.provider;
-      const assistantTurn = { role: 'assistant', tool: activeTool.id, content, latencyMs, ts: replyTs, model: respModel, provider: respProvider, workspaceRoot: ws || undefined };
+    if (isStreamingTool && contentType.includes('text/event-stream') && r.body && typeof r.body.getReader === 'function') {
+      const startMs = Date.now();
+      const streamDiv = document.createElement('div');
+      streamDiv.className = 'chat-msg assistant';
+      const bubbleEl = document.createElement('div');
+      bubbleEl.className = 'chat-bubble';
+      const metaEl = document.createElement('div');
+      metaEl.className = 'chat-meta';
+      metaEl.innerHTML = `<span>${esc(activeTool.id)}</span><span>${new Date(replyTs).toLocaleTimeString()}</span><button class="chat-copy-btn">Copy</button>`;
+      streamDiv.appendChild(bubbleEl);
+      streamDiv.appendChild(metaEl);
+      spinnerEl.replaceWith(streamDiv);
+      spinnerEl = streamDiv;
+
+      const reader = r.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let fullText = '';
+      let respModel;
+      let respProvider;
+      let streamLatencyMs = null;
+
+      const processSseLine = (line) => {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data:')) return;
+        const payload = trimmed.slice(5).trim();
+        if (!payload || payload === '[DONE]') return;
+        let chunk = null;
+        try { chunk = JSON.parse(payload); } catch { chunk = null; }
+        if (chunk && typeof chunk === 'object') {
+          if (chunk.error) throw new Error(chunk.error);
+          if (chunk.model) respModel = chunk.model;
+          if (chunk.provider) respProvider = chunk.provider;
+          if (chunk.latencyMs != null) streamLatencyMs = chunk.latencyMs;
+          const delta = chunk.delta ?? chunk.chunk ?? chunk.text ?? chunk.content ?? chunk.token ?? '';
+          if (typeof delta === 'string' && delta) fullText += delta;
+        } else {
+          fullText += payload;
+        }
+        bubbleEl.textContent = fullText;
+        scrollChatBottom();
+      };
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split(/\r?\n/);
+        buffer = lines.pop() || '';
+        for (const line of lines) {
+          processSseLine(line);
+        }
+      }
+
+      buffer += decoder.decode();
+      if (buffer.trim()) {
+        for (const line of buffer.split(/\r?\n/)) {
+          processSseLine(line);
+        }
+      }
+
+      const latencyMs = streamLatencyMs ?? (Date.now() - startMs);
+      const html = await renderMarkdown(fullText);
+      bubbleEl.innerHTML = html;
+      const latBadge = `<span class="latency-badge${latencyMs > 3000 ? ' slow' : ''}" style="display:inline-flex;">${latencyMs}ms</span>`;
+      metaEl.innerHTML = `${latBadge}${modelBadge(respModel, respProvider)}<span>${esc(activeTool.id)}</span><span>${new Date(replyTs).toLocaleTimeString()}</span><button class="chat-copy-btn">Copy</button>`;
+
+      const assistantTurn = { role: 'assistant', tool: activeTool.id, content: fullText, latencyMs, ts: replyTs, model: respModel, provider: respProvider, workspaceRoot: ws || undefined };
       chatHistory.push(assistantTurn);
       saveTurn(activeSessionId, assistantTurn);
-      replaceSpinnerWithResponse(spinnerEl, html, latencyMs, activeTool.id, replyTs, true, respModel, respProvider);
-      if (latencyMs != null) {
-        pgLatency.textContent = `${latencyMs}ms`;
-        pgLatency.className = `latency-badge${latencyMs > 3000 ? ' slow' : ''}`;
-        pgLatency.style.display = 'inline-flex';
-      }
+      pgLatency.textContent = `${latencyMs}ms`;
+      pgLatency.className = `latency-badge${latencyMs > 3000 ? ' slow' : ''}`;
+      pgLatency.style.display = 'inline-flex';
       pgStatus.textContent = '✓ Success'; pgStatus.style.color = 'var(--accent-green)';
+    } else {
+      const data = await r.json();
+      const latencyMs = data.latencyMs ?? null;
 
-      // Auto-redirect / switch session if tool returned or created a specific session
-      const targetSid = data.result?.sessionId || data.result?.data?.sessionId;
-      if (targetSid && targetSid !== activeSessionId) {
-        await switchToSession(targetSid);
+      if (data.ok === false || !r.ok) {
+        const errMsg = data.error || 'Unknown error';
+        const errTurn = { role: 'error', tool: activeTool.id, content: errMsg, ts: replyTs, workspaceRoot: ws || undefined };
+        chatHistory.push(errTurn);
+        saveTurn(activeSessionId, errTurn);
+        spinnerEl.replaceWith(addErrorBubbleEl(errMsg, activeTool.id, replyTs));
+        pgStatus.textContent = '✗ Failed'; pgStatus.style.color = 'var(--accent-red)';
+      } else {
+        const html    = await renderResponse(data);
+        const rawText = (data.result ?? data);
+        const nestedText = rawText?.content ?? rawText?.response;
+        const content = typeof rawText === 'string' ? rawText
+          : (typeof nestedText === 'string' ? nestedText : JSON.stringify(rawText, null, 2));
+        const respModel = data.result?.model;
+        const respProvider = data.result?.provider;
+        const assistantTurn = { role: 'assistant', tool: activeTool.id, content, latencyMs, ts: replyTs, model: respModel, provider: respProvider, workspaceRoot: ws || undefined };
+        chatHistory.push(assistantTurn);
+        saveTurn(activeSessionId, assistantTurn);
+        replaceSpinnerWithResponse(spinnerEl, html, latencyMs, activeTool.id, replyTs, true, respModel, respProvider);
+        if (latencyMs != null) {
+          pgLatency.textContent = `${latencyMs}ms`;
+          pgLatency.className = `latency-badge${latencyMs > 3000 ? ' slow' : ''}`;
+          pgLatency.style.display = 'inline-flex';
+        }
+        pgStatus.textContent = '✓ Success'; pgStatus.style.color = 'var(--accent-green)';
+
+        // Auto-redirect / switch session if tool returned or created a specific session
+        const targetSid = data.result?.sessionId || data.result?.data?.sessionId;
+        if (targetSid && targetSid !== activeSessionId) {
+          await switchToSession(targetSid);
+        }
       }
     }
   } catch (err) {
@@ -896,3 +977,165 @@ pgClearBtn.addEventListener('click', async () => {
 
 // Render initial form
 renderToolForm(activeTool);
+
+// ─── LIVE VOICE (GEMINI DUPLEX WS BRIDGE) ───────────────────────
+const pgVoiceBtn   = document.getElementById('pg-voice-btn');
+const pgVoiceLabel = document.getElementById('pg-voice-label');
+
+let voiceWs = null;
+let voiceActive = false;
+let voiceStream = null;
+let voiceCaptureCtx = null;
+let voiceProcessor = null;
+let voicePlaybackCtx = null;
+let voiceNextPlayTime = 0;
+let voiceActiveSources = [];
+
+function floatToPcm16(float32Array) {
+  const out = new Int16Array(float32Array.length);
+  for (let i = 0; i < float32Array.length; i++) {
+    const s = Math.max(-1, Math.min(1, float32Array[i]));
+    out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+  }
+  return out;
+}
+
+function enqueuePcm16Playback(base64Data, sampleRate = 24000) {
+  if (!voicePlaybackCtx) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    voicePlaybackCtx = new AudioCtx({ sampleRate });
+    voiceNextPlayTime = voicePlaybackCtx.currentTime;
+  }
+  const bin = atob(base64Data);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const evenLen = bytes.byteLength - (bytes.byteLength % 2);
+  const int16 = new Int16Array(bytes.buffer, bytes.byteOffset, evenLen / 2);
+  const float32 = new Float32Array(int16.length);
+  for (let i = 0; i < int16.length; i++) float32[i] = int16[i] / 0x8000;
+
+  const buffer = voicePlaybackCtx.createBuffer(1, float32.length, sampleRate);
+  buffer.copyToChannel(float32, 0);
+  const src = voicePlaybackCtx.createBufferSource();
+  src.buffer = buffer;
+  src.connect(voicePlaybackCtx.destination);
+  voiceActiveSources.push(src);
+  src.onended = () => {
+    voiceActiveSources = voiceActiveSources.filter(s => s !== src);
+  };
+
+  const startAt = Math.max(voicePlaybackCtx.currentTime, voiceNextPlayTime);
+  src.start(startAt);
+  voiceNextPlayTime = startAt + buffer.duration;
+}
+
+function stopLiveVoice() {
+  voiceActive = false;
+  if (pgVoiceLabel) pgVoiceLabel.textContent = 'Voice';
+  pgVoiceBtn?.classList.remove('btn-primary');
+  pgVoiceBtn?.classList.add('btn-outline');
+  if (pgStatus && pgStatus.textContent.startsWith('Live voice')) {
+    pgStatus.textContent = '';
+  }
+
+  if (voiceProcessor) {
+    try { voiceProcessor.disconnect(); } catch {}
+    voiceProcessor = null;
+  }
+  if (voiceCaptureCtx) {
+    try { voiceCaptureCtx.close(); } catch {}
+    voiceCaptureCtx = null;
+  }
+  if (voiceStream) {
+    voiceStream.getTracks().forEach(t => t.stop());
+    voiceStream = null;
+  }
+  if (voiceWs) {
+    try {
+      if (voiceWs.readyState === WebSocket.OPEN) {
+        voiceWs.send(JSON.stringify({ type: 'stop' }));
+      }
+      voiceWs.close();
+    } catch {}
+    voiceWs = null;
+  }
+  voiceNextPlayTime = 0;
+}
+
+async function startLiveVoice() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    if (pgStatus) pgStatus.textContent = 'Microphone not supported in this browser.';
+    return;
+  }
+
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const wsUrl = `${proto}//${location.host}/ws/voice`;
+  voiceWs = new WebSocket(wsUrl);
+  voiceActive = true;
+  if (pgVoiceLabel) pgVoiceLabel.textContent = 'Stop Voice';
+  pgVoiceBtn?.classList.remove('btn-outline');
+  pgVoiceBtn?.classList.add('btn-primary');
+  if (pgStatus) pgStatus.textContent = 'Live voice connecting...';
+
+  voiceWs.addEventListener('open', async () => {
+    voiceWs.send(JSON.stringify({ type: 'start' }));
+    try {
+      voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      voiceCaptureCtx = new AudioCtx({ sampleRate: 16000 });
+      const source = voiceCaptureCtx.createMediaStreamSource(voiceStream);
+      voiceProcessor = voiceCaptureCtx.createScriptProcessor(4096, 1, 1);
+      voiceProcessor.onaudioprocess = (ev) => {
+        if (!voiceActive || !voiceWs || voiceWs.readyState !== WebSocket.OPEN) return;
+        const pcm16 = floatToPcm16(ev.inputBuffer.getChannelData(0));
+        voiceWs.send(pcm16.buffer);
+      };
+      const zeroGain = voiceCaptureCtx.createGain();
+      zeroGain.gain.value = 0;
+      source.connect(voiceProcessor);
+      voiceProcessor.connect(zeroGain);
+      zeroGain.connect(voiceCaptureCtx.destination);
+      if (pgStatus) pgStatus.textContent = 'Live voice active';
+    } catch (err) {
+      if (pgStatus) pgStatus.textContent = `Mic error: ${err.message}`;
+      stopLiveVoice();
+    }
+  });
+
+  voiceWs.addEventListener('message', (ev) => {
+    try {
+      const msg = JSON.parse(ev.data);
+      if (msg.type === 'audio_chunk' && msg.data) {
+        const rateMatch = /rate=(\d+)/.exec(msg.mimeType || '');
+        enqueuePcm16Playback(msg.data, rateMatch ? parseInt(rateMatch[1], 10) : 24000);
+      } else if (msg.type === 'transcript_final' && msg.text) {
+        if (msg.role === 'user') {
+          addUserBubbleEl(msg.text, 'live_voice', Date.now());
+        } else {
+          const el = addSpinnerBubble('live_voice');
+          renderMarkdown(msg.text).then(html => {
+            if (el.isConnected) replaceSpinnerWithResponse(el, html, null, 'live_voice', Date.now());
+          });
+        }
+      } else if (msg.type === 'interrupted') {
+        voiceActiveSources.forEach(s => {
+          try { s.stop(); } catch {}
+        });
+        voiceActiveSources = [];
+        voiceNextPlayTime = voicePlaybackCtx ? voicePlaybackCtx.currentTime : 0;
+      } else if (msg.type === 'error') {
+        if (pgStatus) pgStatus.textContent = msg.message || 'Live voice error';
+        if (msg.fallback) stopLiveVoice();
+      }
+    } catch {}
+  });
+
+  voiceWs.addEventListener('close', () => {
+    if (voiceActive) stopLiveVoice();
+  });
+}
+
+pgVoiceBtn?.addEventListener('click', () => {
+  if (voiceActive) stopLiveVoice();
+  else startLiveVoice();
+});

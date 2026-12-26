@@ -23,12 +23,13 @@ describe('useFreeLLM returns the reply as the provider sent it', () => {
     async function reply(content: string, extra: Record<string, unknown> = {}) {
         const groq = ProviderRegistry.getInstance().getProvider('groq');
         if (!groq) throw new Error('groq provider missing');
+        vi.spyOn(ProviderRegistry.getInstance(), 'getAvailableProviders').mockReturnValue([groq]);
         vi.spyOn(groq, 'chat').mockResolvedValue({
-            id: 'verbatim-test', object: 'chat.completion', created: Date.now(), model: 'llama-3.3-70b-versatile',
+            id: 'verbatim-test', object: 'chat.completion', created: Date.now(), model: 'openai/gpt-oss-120b',
             choices: [{ index: 0, message: { role: 'assistant' as const, content }, finish_reason: 'stop' }],
         });
         const res = await useFreeLLM({
-            model: 'llama-3.3-70b-versatile', messages: [{ role: 'user', content: 'echo this exactly: ' + Math.random() }],
+            provider: 'groq', fallback: false, model: 'openai/gpt-oss-120b', messages: [{ role: 'user', content: 'echo this exactly: ' + Math.random() }],
             workspace_root: process.cwd(), ...extra,
         } as never);
         return String(res.choices[0].message.content);

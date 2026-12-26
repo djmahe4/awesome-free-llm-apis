@@ -6,6 +6,7 @@ import {
 } from '@modelcontextprotocol/sdk/types.js';
 import { useFreeLLM } from '../tools/use-free-llm.js';
 import { visionTool } from '../tools/vision-tool.js';
+import { voiceTool } from '../tools/voice-tool.js';
 import { loadSkillPrompt } from '../tools/load-skill-prompt.js';
 import { executeSkill } from '../tools/execute-skill.js';
 // v1.0.5 Deprecated: Unnecessary feature (Remove this comment and import in new update)
@@ -17,6 +18,7 @@ import { getTokenStats } from '../tools/get-token-stats.js';
 import { validateProvider } from '../tools/validate-provider.js';
 import { indexWorkspace } from '../tools/index-workspace.js';
 import { toMarkdownResponse } from '../utils/markdown.js';
+import { formatToolResult } from '../utils/mcp-formatter.js';
 import { logToolCall } from '../utils/ChatLogger.js';
 import { WorkspaceScanner } from '../cache/workspace.js';
 import { actionEnum, renderActionDocs } from '../browser/actionSchemas.js';
@@ -57,10 +59,10 @@ export async function createMCPServer(): Promise<Server> {
           'WHEN TO USE: For any natural-language task — summarization, code review, Q&A, translation.',
           'Use explicit keywords to help the router choose the best model and documentation.',
           '',
-          '⚠️  PROJECT WORK RULE: When performing ANY task scoped to a project or workspace, you MUST',
-          '  include BOTH `workspace_root` (absolute path) AND `agentic: true`. Omitting these fields',
-          '  disables all memory injection, context enrichment, and session persistence — the response',
-          '  will be blind to all prior work. A bare call with only `messages` is for one-off queries only.',
+          '⚠️  PROJECT WORK RULE: When performing ANY task scoped to a project or workspace, pass',
+          '  `workspace_root` (absolute path). DecisionRouterMiddleware automatically classifies the',
+          '  prompt into direct, workspace_context, or agentic mode — enabling intelligent context',
+          '  injection without requiring `agentic: true`. A bare call with only `messages` is for one-off queries.',
           '',
           'MEMORY PROMOTION:',
           '  - If request involves planning, architecture, prior decisions, or existing backlog:',
@@ -836,6 +838,7 @@ export async function createMCPServer(): Promise<Server> {
             verifyLspDiagnostics: { type: 'boolean', description: 'Verify syntactic/AST diagnostics before completing plan (default true)' },
             action: { type: 'string', enum: ['plan', 'execute', 'resume', 'status', 'abort'], description: '"plan" writes tasks.md and pauses; "execute" (default) runs the goal directly; "resume" advances the next pending tasks.md task; "status" polls a background run started by a prior dryRun:false call; "abort" cancels one.' },
             verifyCommand: { type: 'string', description: 'Behavioural check run before and after an apply, e.g. "npx vitest run tests/a.test.ts" or "node check.js". If it passed before the edit and fails after it, the edit is rolled back and result.verification carries the failing output. Allowlisted runners only (npx, npm, pnpm, yarn, node, pytest, python, go, cargo, dotnet, mvn, gradle, make); no shell syntax or quotes.' },
+            verifySteps: { type: 'array', description: 'Structured multi-step verification pipeline (commands + invariants). Takes precedence over verifyCommand when set.' },
             verifyReport: { type: 'object', description: 'Output of a check YOU ran (used when an edit changed tests, so the agent did not run them, or was withheld). { exitCode, output, command? }. A failure comes back as result.verification.repairBrief (a debugger-style brief); nothing on disk changes.', properties: { exitCode: { type: 'number' }, output: { type: 'string' }, command: { type: 'string' } }, required: ['exitCode', 'output'] },
             feedback: { type: 'string', description: 'Debugger brief from a previous failed attempt (result.verification.repairBrief); appended to the goal so the retry fixes the production code instead of starting blind.' },
             pauseOnTaskPlan: { type: 'boolean', description: 'Same effect as action:"plan" — decompose the goal into tasks.md and pause instead of executing' },
@@ -850,6 +853,24 @@ export async function createMCPServer(): Promise<Server> {
                   out: { type: 'string', description: 'Replacement pattern, e.g. "calculateFinal($$$A)"' },
                 },
                 required: ['pat', 'out'],
+              },
+            },
+            lineEdits: {
+              type: 'array',
+              description: 'Deterministic sed / line-slice replacements with optional assertStartsWith guard (skips LLM generation).',
+              items: {
+                type: 'object',
+                properties: {
+                  file: { type: 'string' },
+                  startLine: { type: 'number' },
+                  endLine: { type: 'number' },
+                  assertStartsWith: { type: 'string' },
+                  pattern: { type: 'string' },
+                  replace: { type: 'string' },
+                  isRegex: { type: 'boolean' },
+                  replaceAll: { type: 'boolean' },
+                },
+                required: ['replace'],
               },
             },
             resolve: {
@@ -1068,6 +1089,11 @@ export async function createMCPServer(): Promise<Server> {
           },
           required: ['action']
         }
+      },
+      {
+        name: voiceTool.name,
+        description: voiceTool.description,
+        inputSchema: voiceTool.inputSchema,
       }
     ],
   }));
@@ -1103,43 +1129,57 @@ export async function createMCPServer(): Promise<Server> {
         };
       } else if (name === 'vision_tool') {
         const result = await visionTool(args as any);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'load_skill_prompt') {
         const result = await loadSkillPrompt(args as any);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'manage_memory') {
         const input = args as unknown as Parameters<typeof manageMemory>[0];
         const result = await manageMemory(input);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'store_workspace_skill') {
         const { storeWorkspaceSkill } = await import('../tools/store-workspace-skill.js');
         const input = args as any;
         const result = await storeWorkspaceSkill(input);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'get_token_stats') {
         const result = await getTokenStats();
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'validate_provider') {
         const { providerId } = args as { providerId: string };
         const result = await validateProvider(providerId);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'index_workspace') {
         const input = args as any;
         const result = await indexWorkspace(input);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'execute_skill') {
         const input = args as any;
@@ -1151,22 +1191,26 @@ export async function createMCPServer(): Promise<Server> {
         };
       } else if (name === 'browser_tool') {
         const result = await dispatchBrowserAction(args);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
-          isError: !result.success,
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'cyber_tool') {
         const { cyberTool } = await import('../tools/cyber-tool.js');
         const result = await cyberTool(args as any);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }]
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'quantum_tool') {
         const { quantumTool } = await import('../tools/quantum-tool.js');
         const result = await quantumTool(args as any);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
-          isError: !result.success,
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'local_llm_patch') {
         const { localLlmPatch } = await import('../tools/local-llm-patch.js');
@@ -1185,23 +1229,33 @@ export async function createMCPServer(): Promise<Server> {
       } else if (name === 'agent_harness') {
         const { agentHarness } = await import('../tools/agent-harness.js');
         const result = await agentHarness(args as any);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
-          isError: result?.success === false,
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'movie_tool') {
         const { runMovieTool } = await import('../tools/movie-tool.js');
         const result = await runMovieTool(args as any);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
-          isError: !result?.success,
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else if (name === 'reverse_tool') {
         const { reverseTool } = await import('../tools/reverse-tool.js');
         const result = await reverseTool(args as any);
+        const formatted = formatToolResult(name, result, args as any);
         response = {
-          content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
-          isError: !result?.success,
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
+        };
+      } else if (name === 'voice_tool') {
+        const result = await voiceTool.execute(args as any);
+        const formatted = formatToolResult(name, result, args as any);
+        response = {
+          content: [{ type: 'text' as const, text: formatted.text }],
+          isError: formatted.isError,
         };
       } else {
         throw new Error(`Unknown tool: ${name}`);

@@ -84,6 +84,7 @@ import {
   getSharedResponseCache,
   getSharedRouter,
   getSharedImageRouter,
+  getSharedDecisionRouter,
   getAgenticMiddleware,
   getWorkspaceContextMiddleware,
   getStructuralMarkdownMiddleware,
@@ -218,10 +219,13 @@ export async function resolveFileRefs(
       ].filter(Boolean).map(r => r!.replace(/\\/g, '/'));
 
       const isAuthorized = allowedRoots.some(root => {
+        const cleanRoot = root.replace(/\/+$/, '');
         if (process.platform === 'win32' && /^[A-Za-z]:\//.test(normAbs)) {
-          return normAbs.toLowerCase().startsWith(root.toLowerCase());
+          const lowerAbs = normAbs.toLowerCase();
+          const lowerRoot = cleanRoot.toLowerCase();
+          return lowerAbs === lowerRoot || lowerAbs.startsWith(lowerRoot + '/');
         }
-        return normAbs.startsWith(root);
+        return normAbs === cleanRoot || normAbs.startsWith(cleanRoot + '/');
       });
 
       if (!isAuthorized) {
@@ -707,12 +711,16 @@ export async function useFreeLLM(input: UseFreeLLMInput): Promise<ChatResponse> 
   const pipeline = new PipelineExecutor();
 
   // Pipeline order:
+  // 0. DecisionRouterMiddleware - Classify workspace routingMode (direct | workspace_context | agentic)
+  //    or handle explicit typed-decision requests before context/memory bloat runs
   // 1. StructuralMarkdownMiddleware - Inject full session memory into agentic requests (v1.0.4)
   // 2. ResponseCache - Check for cached responses
-  // 3. AgenticMiddleware - Handle agentic/reasoning mode if enabled
-  // 4. SearchRouterMiddleware - Free-provider fallback search (Parallel/Tavily/Jina/Brave/SearXNG),
+  // 3. WorkspaceContextMiddleware - Enrich with dirTree/grep/wiki when routingMode !== 'direct'
+  // 4. AgenticMiddleware - Handle agentic/reasoning mode if enabled
+  // 5. SearchRouterMiddleware - Free-provider fallback search (Parallel/Tavily/Jina/Brave/SearXNG),
   //    short-circuits before the LLM routers when google_search/SemanticSearch is requested (v1.0.9)
-  // 5. IntelligentRouter - Select provider/model and execute (includes token management and LLM execution)
+  // 6. IntelligentRouter - Select provider/model and execute (includes token management and LLM execution)
+  pipeline.use(getSharedDecisionRouter());
   pipeline.use(getStructuralMarkdownMiddleware());
   pipeline.use(getSharedResponseCache());
   pipeline.use(getWorkspaceContextMiddleware());
@@ -1158,8 +1166,11 @@ export async function executeServerToolCall(call: ParsedToolCall, workspaceRoot?
         throw new Error('read_file requires `path`.');
       }
       const resolved = path.resolve(workspaceRoot || process.cwd(), rawPath);
-      if (workspaceRoot && !resolved.startsWith(path.resolve(workspaceRoot))) {
-        throw new Error('read_file path is outside workspace_root.');
+      if (workspaceRoot) {
+        const resolvedRoot = path.resolve(workspaceRoot);
+        if (resolved !== resolvedRoot && !resolved.startsWith(resolvedRoot + path.sep)) {
+          throw new Error('read_file path is outside workspace_root.');
+        }
       }
       const content = await fs.readFile(resolved, 'utf-8');
       result = { path: resolved, content };

@@ -12,7 +12,7 @@ describe('validateSafePath Confinement & Safety', () => {
   });
 
   afterEach(() => {
-    fs.rmSync(tmpWorkspace, { recursive: true, force: true });
+    fs.rmSync(tmpWorkspace, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
   });
 
   it('allows valid existing file inside workspace', () => {

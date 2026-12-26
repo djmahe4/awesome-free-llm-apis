@@ -9,6 +9,7 @@ export interface ModelMetadata {
     isCoder?: boolean;       // specialized for coding
     isReasoning?: boolean;   // specialized for reasoning (thinking)
     isRoleplaying?: boolean; // specialized for roleplaying and storytelling (accessible only for movie_tool)
+    isEmbedding?: boolean;   // embeddings-only model (cannot handle /chat/completions)
 }
 
 export const MODEL_METADATA: Record<string, ModelMetadata> = {
@@ -49,7 +50,6 @@ export const MODEL_METADATA: Record<string, ModelMetadata> = {
     'openai/gpt-oss-20b': { capability: 0.75, contextWindow: 32000 },
     'openai/gpt-oss-20b:free': { capability: 0.75, contextWindow: 32000 },
     'gpt-oss:20b': { capability: 0.78, contextWindow: 32000 },
-    'codestral-latest': { capability: 0.88, contextWindow: 128000, isCoder: true },
     'poolside/laguna-s-2.1:free': { capability: 0.85, contextWindow: 128000, isCoder: true, isReasoning: true },
     'poolside/laguna-s-2.1': { capability: 0.85, contextWindow: 128000, isCoder: true, isReasoning: true },
     'qwen/qwen3.8-flash': { capability: 0.90, contextWindow: 500000, isCoder: true, isReasoning: true, isVision: true },
@@ -62,7 +62,6 @@ export const MODEL_METADATA: Record<string, ModelMetadata> = {
     'kilo-auto/free': { capability: 0.85, contextWindow: 128000, isCoder: true },
     'liquid/lfm-2.5-2.6b:free': { capability: 0.80, contextWindow: 32000 },
     'cohere/north-mini-code:free': { capability: 0.84, contextWindow: 128000, isCoder: true },
-    'dots-studio/dots-3-note-preview:free': { capability: 0.88, contextWindow: 512000, isVision: true, isReasoning: true },
 
     // A-Tier & Multimodal Models
     'Qwen/Qwen3.8-Flash-Next': { capability: 0.92, contextWindow: 131072, isVision: true, isReasoning: true },
@@ -171,12 +170,12 @@ export const MODEL_METADATA: Record<string, ModelMetadata> = {
     // Reflection Beam (501B-A23B): SWE-bench Verified 80.9, Terminal-Bench 2.1 80.1, SWE-bench Pro v2-Hard 77.2 (self-reported); 1M ctx on OpenRouter; budgeted at half because free routes do not serve that much.
     'reflection/beam-free': { capability: 0.93, contextWindow: 524288, isReasoning: true, isCoder: true },
     // TeleAI Xing4.0-29B-A4B: AIME2026 90.0, IFBench 69.7, Tau3-Bench 64.6, SWE-bench Verified 75.0 (model card / MindStudio); 256K ctx.
-    'XingChenAGI/Xing4.0-29B': { capability: 0.88, contextWindow: 262144, isReasoning: true, isCoder: true },
     'xingchen-agi/xing4.0-29b-a4b:free': { capability: 0.88, contextWindow: 262144, isReasoning: true, isCoder: true },
     // NVIDIA Nemotron 3.5 Super VL: GPQA-Diamond 89.5, CharXiv-RQ 80.8, MathVision 78.2, Terminal-Bench 2.1 ~61-67 (NVIDIA-reported; sources disagree). Same tier as the 120B-A12B entry above.
     'nvidia/nemotron-3.5-super-vl:free': { capability: 0.93, contextWindow: 500000, isVision: true, isReasoning: true },
-    // Recursive Flint (40B-A2.5B, Apache-2.0): SWE-bench Verified 74.2, Terminal-Bench 2.1 54.9 (self-reported, unverified).
-    'recursive/flint-v1.0:free': { capability: 0.87, contextWindow: 131072, isCoder: true },
+    // Thinking Machines Inkling 2 (1M ctx multimodal MoE; Small=594B/17B active AA=31, Mini=26.4B/3.4B looped SWE-bench=79.2%)
+    'thinkingmachines/inkling-2-small': { capability: 0.94, contextWindow: 1000000, isVision: true, isReasoning: true, isCoder: true },
+    'thinkingmachines/inkling-2-mini': { capability: 0.89, contextWindow: 1000000, isVision: true, isReasoning: true, isCoder: true },
     'nvidia/ising-calibration-1-35b-a3b': { capability: 0.86, contextWindow: 64000, isVision: true },
     'nvidia/ising-calibration-1.5-31b': { capability: 0.90, contextWindow: 128000, isVision: true, isReasoning: true },
     '@cf/zai-org/glm-4.7-flash': { capability: 0.86, contextWindow: 128000 },
@@ -228,11 +227,42 @@ export const MODEL_METADATA: Record<string, ModelMetadata> = {
     'Qwen3.8-27B': { capability: 0.90, contextWindow: 262144, isVision: true, isCoder: true },
     'Qwen3.6-27B': { capability: 0.88, contextWindow: 262144, isVision: true },
     'Qwen3.5-9B': { capability: 0.80, contextWindow: 262144, isVision: true },
+
+    // Inpherio Free Tier (100 RPD shared, ~4K prompt cap, 10/hr per model)
+    'qwen3.5:2b': { capability: 0.78, contextWindow: 4096, isReasoning: true },
+    'functiongemma:latest': { capability: 0.74, contextWindow: 4096 },
+    'qwen3.5:0.8b': { capability: 0.68, contextWindow: 4096 },
+    'granite3.3:2b': { capability: 0.75, contextWindow: 4096, isReasoning: true },
+    'smollm2:360m': { capability: 0.55, contextWindow: 4096 },
+    'qwen2.5:0.5b': { capability: 0.58, contextWindow: 4096 },
+    'qwen3:0.6b': { capability: 0.65, contextWindow: 4096, isReasoning: true },
+    'llama3.2:1b': { capability: 0.68, contextWindow: 4096 },
+    'falcon3:1b': { capability: 0.66, contextWindow: 4096 },
+    'sileader/qwen3guard:0.6b': { capability: 0.72, contextWindow: 4096 },
+    'granite3-guardian:2b': { capability: 0.76, contextWindow: 4096 },
+    'llama-guard3:1b': { capability: 0.74, contextWindow: 4096 },
+    'shieldgemma:2b': { capability: 0.74, contextWindow: 4096 },
+    // Typed-Decision Models (Ollama Laya / NVIDIA /v1/decisions / Inpherio /v1/systemone)
+    'perplexity-ai/pplx-decider-v1.3': { capability: 0.90, contextWindow: 16384 },
+    'd3:2b': { capability: 0.85, contextWindow: 4096 },
+
+    // Gemini Live Voice Models (handled via GeminiProvider.voiceChat / voice_tool, not TextRouterMiddleware)
+    'gemini-live-2.5-flash-preview': { capability: 0.85, contextWindow: 128000, isAudio: true },
+    'gemini-3.1-flash-live-preview': { capability: 0.88, contextWindow: 128000, isAudio: true },
+    'gemini-3.8-live': { capability: 0.90, contextWindow: 128000, isAudio: true },
+    'gemini-3.8-live-extended-thinking': { capability: 0.92, contextWindow: 128000, isAudio: true, isReasoning: true },
+    'gemini-4-live': { capability: 0.94, contextWindow: 128000, isAudio: true },
     'Qwen2.5-VL-72B-Instruct': { capability: 0.90, contextWindow: 32768, isVision: true },
     'Mistral-Small-3.2-24B-Instruct-2506': { capability: 0.84, contextWindow: 128000, isVision: true },
     'Mistral-Nemo-Instruct-2407': { capability: 0.80, contextWindow: 118000 },
-    'bge-m3': { capability: 0.85, contextWindow: 8192 },
-    'Qwen3-Embedding-8B': { capability: 0.86, contextWindow: 32768 },
+    'bge-m3': { capability: 0.85, contextWindow: 8192, isEmbedding: true },
+    'Qwen3-Embedding-8B': { capability: 0.86, contextWindow: 32768, isEmbedding: true },
+    'qwen/qwen3-embedding-8b:free': { capability: 0.86, contextWindow: 32768, isEmbedding: true },
+    // CLōD & Kilo Code new models (verified 2026-12-25)
+    'clod/gemma-4-31b-it': { capability: 0.88, contextWindow: 262144, isVision: true, isReasoning: true, isCoder: true },
+    'clod/qwen3p5-9b': { capability: 0.85, contextWindow: 262144, isVision: true, isReasoning: true, isCoder: true },
+    'clod/trinity-mini': { capability: 0.82, contextWindow: 131072, isReasoning: true },
+    'stealth/glyph-cluster': { capability: 0.90, contextWindow: 262144, isReasoning: true, isCoder: true },
 };
 
 /**
@@ -240,6 +270,13 @@ export const MODEL_METADATA: Record<string, ModelMetadata> = {
  */
 export function isImageGenModel(modelId: string): boolean {
     return !!MODEL_METADATA[modelId]?.isImageGeneration;
+}
+
+/**
+ * Check if a model is an embeddings-only model (must never enter text-chat fallbacks).
+ */
+export function isEmbeddingOnlyModel(modelId: string): boolean {
+    return !!MODEL_METADATA[modelId]?.isEmbedding;
 }
 
 /**

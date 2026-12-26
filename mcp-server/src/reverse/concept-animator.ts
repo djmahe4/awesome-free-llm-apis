@@ -46,6 +46,7 @@ export interface ConceptAnimationArtifact {
   htmlBundle: string;
   createdAt: number;
   version: number;
+  fallback?: boolean;
   history?: Array<{ prompt: string; timestamp: number }>;
 }
 
@@ -167,7 +168,7 @@ export class ConceptAnimator {
     <div class="title">${escapeHtml(concept)}</div>
     ${facts && facts.length > 0 ? `
     <div class="facts-card">
-      <strong>Verified Sources (${facts.length}):</strong><br/>
+      <strong>Unverified Search Snippets (${facts.length}):</strong><br/>
       ${facts.slice(0, 3).map(f => `• <a href="${sanitizeUrl(f.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(f.title.substring(0, 35))}...</a> (${escapeHtml(f.provider)})`).join('<br/>')}
     </div>` : ''}
   </div>
@@ -229,6 +230,7 @@ export class ConceptAnimator {
       htmlBundle,
       createdAt: Date.now(),
       version: options.followupPrompt ? 2 : 1,
+      fallback: true,
     };
 
     try {

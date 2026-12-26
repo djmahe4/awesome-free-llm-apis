@@ -28,6 +28,7 @@ export type Probe =
   | { kind: 'symbol'; name: string; path: string }
   | { kind: 'arity'; name: string; path: string; expected: number }
   | { kind: 'grep'; pattern: string; path: string }
+  | { kind: 'absent'; pattern: string; path: string }
   | { kind: 'cite'; path: string; from: number; to: number; hash: string }
   | { kind: 'module'; spec: string; path: string }
   | { kind: 'cmd'; expected: number; command: string }
@@ -64,10 +65,10 @@ export function parseProbe(text: string): Probe | null {
     return m ? { kind: 'arity', name: m[1], path: m[2].trim(), expected: Number(m[3]) } : null;
   }
 
-  if (kind === 'grep') {
+  if (kind === 'grep' || kind === 'absent') {
     const at = rest.lastIndexOf('@');
     const pattern = rest.slice(0, at), p = rest.slice(at + 1).trim();
-    return at > 0 && p ? { kind: 'grep', pattern, path: p } : null;
+    return at > 0 && p ? { kind, pattern, path: p } : null;
   }
 
   if (kind === 'cite') {
@@ -290,6 +291,19 @@ export async function runProbe(probeText: string, workspaceRoot: string, ctx: Pr
       if (re.test(lines[i])) return { status: 'confirmed', evidence: `${probe.path}:L${i + 1}: ${clip(lines[i].trim())}` };
     }
     return { status: 'refuted', evidence: `no line in ${probe.path} matches /${probe.pattern}/` };
+  }
+
+  if (probe.kind === 'absent') {
+    if (probe.pattern.length > MAX_PATTERN) return { status: 'refuted', evidence: `invalid pattern: longer than ${MAX_PATTERN} characters` };
+    let re: RegExp;
+    try { re = new RegExp(probe.pattern); } catch (e: any) { return { status: 'refuted', evidence: `invalid pattern: ${e?.message ?? e}` }; }
+    const hits: string[] = [];
+    for (let i = 0; i < Math.min(lines.length, MAX_LINES); i++) {
+      if (re.test(lines[i])) hits.push(`L${i + 1}: ${clip(lines[i].trim())}`);
+    }
+    return hits.length === 0
+      ? { status: 'confirmed', evidence: `0 matches for /${probe.pattern}/ in ${probe.path}` }
+      : { status: 'refuted', evidence: `${hits.length} match(es) for /${probe.pattern}/ in ${probe.path}: ${hits.slice(0, 3).join('; ')}` };
   }
 
   if (probe.kind === 'cite') {

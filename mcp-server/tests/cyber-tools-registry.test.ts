@@ -59,8 +59,8 @@ describe('CyberToolsRegistry (sandboxed path & file-locking)', () => {
     });
 
     it('registers a new cyber tool dynamically with file-lock synchronization', async () => {
-        const customTool = 'test-tool-' + Date.now();
-        const customUrl = 'https://github.com/example/' + customTool;
+        const customTool = 'custom-sec-tool-' + Date.now();
+        const customUrl = 'https://github.com/acme/' + customTool;
 
         const updatedRegistry = await CyberToolsRegistry.registerTool(customTool, customUrl);
         const entry = updatedRegistry[customTool];

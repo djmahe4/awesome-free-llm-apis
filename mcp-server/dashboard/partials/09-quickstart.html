@@ -39,6 +39,10 @@
               <tr><td>AionLabs</td><td><code>AIONLABS_API_KEY</code></td><td><a href="https://api.aionlabs.ai" target="_blank" rel="noopener noreferrer">api.aionlabs.ai</a></td></tr>
               <tr><td>Gonka Broker</td><td><code>GONKA_API_KEY</code></td><td><a href="https://app.gonkabroker.com/signup" target="_blank" rel="noopener noreferrer">app.gonkabroker.com/signup</a></td></tr>
               <tr><td>OVHcloud AI Endpoints</td><td><code>OVHCLOUD_API_KEY</code></td><td><a href="https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/" target="_blank" rel="noopener noreferrer">ovhcloud.com (Optional / Keyless 2 RPM)</a></td></tr>
+              <tr><td>Runcrate</td><td><code>RUNCRATE_API_KEY</code></td><td><a href="https://runcrate.ai" target="_blank" rel="noopener noreferrer">runcrate.ai</a></td></tr>
+              <tr><td>Inpherio</td><td><code>INPHERIO_API_KEY</code></td><td><a href="https://inpherio.co.uk" target="_blank" rel="noopener noreferrer">inpherio.co.uk (Free 25 RPD / 20K TPD)</a></td></tr>
+              <tr><td>CLōD</td><td><code>CLOD_API_KEY</code></td><td><a href="https://app.clod.io" target="_blank" rel="noopener noreferrer">app.clod.io (Free 50 RPD / 200K TPD)</a></td></tr>
+              <tr><td>Vaaya</td><td><code>VAAYA_API_KEY</code></td><td><a href="https://vaaya.ai/free-llm-api/key" target="_blank" rel="noopener noreferrer">vaaya.ai/free-llm-api/key (Free 30 RPM / 200K TPD)</a></td></tr>
               <tr><td>GitHub Models (Deprecated)</td><td><code>GITHUB_TOKEN</code></td><td><a href="https://github.com/settings/tokens" target="_blank" rel="noopener noreferrer">github.com/settings/tokens</a></td></tr>
               <tr><td>Cerebras (Deprecated)</td><td><code>CEREBRAS_API_KEY</code></td><td><a href="https://cloud.cerebras.ai/" target="_blank" rel="noopener noreferrer">cloud.cerebras.ai</a></td></tr>
             </tbody>
@@ -110,6 +114,7 @@
               <tr><td><code>contextKeywords</code></td><td>string[]</td><td></td><td>Optional terms to select matching recent workspace logs/JSON for debugging; stale records are excluded</td></tr>
               <tr><td><code>contextWindow</code></td><td>object</td><td></td><td>Read-only window around active task (<code>{ radius?: number, taskIds?: string[] }</code>)</td></tr>
               <tr><td><code>astEditOps</code></td><td>array&lt;{pat, out}&gt;</td><td></td><td>OMP-style <code>$$$VAR</code> structural AST rewriting operations</td></tr>
+              <tr><td><code>lineEdits</code></td><td>array&lt;{file, startLine, endLine, replace}&gt;</td><td></td><td>Targeted line-range edits applied directly by script</td></tr>
               <tr><td><code>verifyLspDiagnostics</code></td><td>boolean</td><td></td><td>Run polyglot LSP pre-emit diagnostics (ts-morph, Python AST, go vet, rustc)</td></tr>
               <tr><td><code>resolve</code></td><td>{action: 'apply' | 'discard'}</td><td></td><td>Commit staged patch plan with atomic CAS checkpoint or rollback</td></tr>
               <tr><td><code>edits</code></td><td>array&lt;{file, anchor, anchorIsPrefix, position, lines}&gt;</td><td></td><td>Exact changes as data, applied by script with no model call. List each file in <code>targetFiles</code> too</td></tr>

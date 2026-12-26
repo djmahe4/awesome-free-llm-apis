@@ -42,7 +42,7 @@ description: Persistent workspace-aware memory across sessions — key-value sto
 ```bash
 curl -s -X POST http://localhost:3000/api/tool \
   -H "Content-Type: application/json" \
-  -d '{"name":"manage_memory","args":{"action":"audit_documentation","workspace_root":"/abs/path","filePaths":["docs/skill/SKILL.md"]}}'
+  -d '{"tool":"manage_memory","params":{"action":"audit_documentation","workspace_root":"/abs/path","filePaths":["docs/skill/SKILL.md"]}}'
 ```
 
 ## Limitations
@@ -55,3 +55,8 @@ curl -s -X POST http://localhost:3000/api/tool \
 
 1. Structured JSON per action (`nodes`, `tasks`, `adrs`, `page`, `stats`, or `success` + entity).
 2. `search` returns an array of matching entries with metadata; empty array when no memory exists.
+
+## Additional Actions
+- `audit_file` — audits a single file for code/doc contract compliance.
+- `decompose_task` — splits a complex goal into ordered subtasks.
+- `resolve_workspace_lock` — confirms and clears an unextracted workspace lock.

@@ -154,3 +154,11 @@ Session tracking in the same `ProductivityMemory` store as the Eisenhower matrix
 
 - **Auto-ADR**: Passively scans agent completions for decision keywords (`/decided to/i`, `/chose\s+.*\s+over\s+.*/i`, `/we\s+use\s+.*\s+because/i`, `/decision:/i`). Prefer explicit `adr_write` for deliberate decisions.
 - **Eviction**: `wiki_write` evicts lowest-confidence × oldest pages when total pages exceed `WIKI_MAX_PAGES`.
+
+## Additional Actions
+- `stats` — returns memory store statistics.
+- `clear` — clears scoped memory records.
+- `audit_file` — audits a single file for code/doc contract compliance.
+- `audit_documentation` — audits documentation schema, links, and diagrams.
+- `decompose_task` — splits a complex goal into ordered subtasks.
+- `resolve_workspace_lock` — confirms and clears an unextracted workspace lock.

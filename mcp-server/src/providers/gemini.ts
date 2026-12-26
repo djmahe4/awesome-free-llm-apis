@@ -3,7 +3,7 @@ import { existsSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { BaseProvider } from './base.js';
-import type { ChatRequest, ChatResponse, ProviderModel, RateLimits } from './types.js';
+import type { ChatRequest, ChatResponse, ProviderModel, RateLimits, VoiceChatRequest, VoiceChatResult } from './types.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,6 +19,11 @@ export class GeminiProvider extends BaseProvider {
     { id: 'gemini-3.1-flash-lite', name: 'Gemini 3.1 Flash Lite Preview' },
     { id: 'gemma-4-31b-it', name: 'Gemma 4 31B' },
     { id: 'gemma-4-26b-a4b-it', name: 'Gemma 4 26B' },
+    { id: 'gemini-live-2.5-flash-preview', name: 'Gemini Live 2.5 Flash Preview' },
+    { id: 'gemini-4-live', name: 'Gemini 4 Live' },
+    { id: 'gemini-3.8-live', name: 'Gemini 3.8 Live' },
+    { id: 'gemini-3.8-live-extended-thinking', name: 'Gemini 3.8 Live Extended Thinking' },
+    { id: 'gemini-3.1-flash-live-preview', name: 'Gemini 3.1 Flash Live Preview' },
   ];
 
   private cachedPythonPath?: string;
@@ -127,10 +132,12 @@ export class GeminiProvider extends BaseProvider {
   async chat(request: ChatRequest): Promise<ChatResponse> {
     this.checkRateLimit();
 
+    const googleSearch = request.offlineOnly ? false : request.google_search;
+
     let actualModel = request.model || 'gemini-3.1-flash-lite';
 
     // If google_search is enabled, force usage of a Flash model (efficiency & cost)
-    if (request.google_search) {
+    if (googleSearch) {
       actualModel = 'gemini-3.1-flash-lite';
     }
 
@@ -180,7 +187,7 @@ export class GeminiProvider extends BaseProvider {
         stream: false,
         temperature: request.temperature,
         response_format: request.response_format,
-        google_search: request.google_search,
+        google_search: googleSearch,
       }, timeoutMs, request.signal || request.abortSignal);
     } catch (err: any) {
       const error = new Error(`Gemini Error: ${err.message}`);
@@ -228,6 +235,44 @@ export class GeminiProvider extends BaseProvider {
     };
   }
 
+  async voiceChat(request: VoiceChatRequest): Promise<VoiceChatResult> {
+    this.checkRateLimit();
+
+    const listenSeconds = request.listenSeconds ?? 25;
+    const timeoutMs = listenSeconds * 1000 + 20000;
+
+    const raw = await this.runPythonClient(
+      {
+        mode: 'live_voice',
+        model: request.model || 'gemini-3.8-live',
+        system_instruction: request.systemInstruction ?? '',
+        question: request.question,
+        listen_seconds: listenSeconds,
+        voice: request.voice ?? 'Kore',
+        resume_handle: request.resumeHandle,
+        audio_file: request.audioFile,
+      },
+      timeoutMs,
+      request.signal,
+    );
+
+    if (raw.type === 'error') {
+      throw new Error(`Gemini Voice Error: ${raw.message}`);
+    }
+
+    this.recordRequest();
+    this.consecutiveFailures = 0;
+    this.cooldownUntil = 0;
+
+    return {
+      question: raw.question,
+      userTranscript: raw.user_transcript,
+      modelTranscript: raw.model_transcript,
+      interrupted: raw.interrupted,
+      resumeHandle: raw.resume_handle ?? undefined,
+    };
+  }
+
   async *chatStream(request: ChatRequest): AsyncIterable<string> {
     this.checkRateLimit();
 
@@ -235,7 +280,8 @@ export class GeminiProvider extends BaseProvider {
     const scriptPath = path.join(__dirname, 'gemini_client.py');
 
     let actualModel = request.model || 'gemini-3.1-flash-lite';
-    if (request.google_search) {
+    const googleSearch = request.offlineOnly ? false : request.google_search;
+    if (googleSearch) {
       actualModel = 'gemini-3.1-flash-lite';
     }
 
@@ -260,7 +306,7 @@ export class GeminiProvider extends BaseProvider {
       stream: true,
       temperature: request.temperature,
       response_format: request.response_format,
-      google_search: request.google_search,
+      google_search: googleSearch,
     });
 
     py.stdin.write(input);

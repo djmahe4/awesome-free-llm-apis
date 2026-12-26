@@ -19,7 +19,7 @@ Ask the user what matters most, then recommend accordingly:
 | Free frontier open-weight models | OpenRouter (`:free` models), Kilo Code, NVIDIA NIM |
 | European provider / EU hosting | OVHcloud AI Endpoints (FR, EU data centers), LLM7.io (UK) |
 | No signup or key required | OVHcloud AI Endpoints (2 RPM/IP), Kilo Code (200 req/hr/IP), LLM7.io (anonymous tier) |
-| Privacy-sensitive prompts | Avoid Gemini free tier outside the EEA, Switzerland and the UK, OpenRouter/Kilo free routes, NVIDIA trial endpoints |
+| Privacy-sensitive prompts | Avoid Gemini free tier outside the EEA, Switzerland and the UK, OpenRouter/Kilo free routes, NVIDIA trial endpoints, Inpherio (prompts run on independent hosts' machines) |
 
 ### Provider categories
 
@@ -29,7 +29,7 @@ Ask the user what matters most, then recommend accordingly:
 - See [references/provider-apis.md](references/provider-apis.md) for setup instructions.
 
 **Inference providers** -- third-party platforms hosting open-weight models:
-- AxForge, Cloudflare Workers AI, Gonka Broker, Groq, Kilo Code (no key needed), LLM7.io (no key needed), ModelScope, NVIDIA NIM, OpenRouter, OVHcloud AI Endpoints (no key needed), Runcrate, SiliconFlow
+- AxForge, CLōD, Cloudflare Workers AI, Gonka Broker, Groq, Inpherio, Kilo Code (no key needed), LLM7.io (no key needed), ModelScope, NVIDIA NIM, OpenRouter, OVHcloud AI Endpoints (no key needed), Runcrate, SiliconFlow, Vaaya
 - See [references/inference-providers.md](references/inference-providers.md) for setup instructions.
 <!-- providers:end -->
 
@@ -45,9 +45,10 @@ Ask the user what matters most, then recommend accordingly:
 After setup, use this to verify any provider:
 
 ```python
+import os
 from openai import OpenAI
 
-client = OpenAI(api_key="KEY", base_url="BASE_URL")
+client = OpenAI(api_key=os.environ["PROVIDER_API_KEY"], base_url="BASE_URL")
 
 response = client.chat.completions.create(
     model="MODEL_NAME",
@@ -57,7 +58,7 @@ response = client.chat.completions.create(
 print(response.choices[0].message.content)
 ```
 
-Replace KEY, BASE_URL, and MODEL_NAME with values from the provider's setup guide.
+Replace BASE_URL and MODEL_NAME with values from the provider's setup guide, and `PROVIDER_API_KEY` with the environment variable named there. The key stays in the environment: never write it in the code or in the chat.
 
 ## Key Notes
 
@@ -67,3 +68,7 @@ Replace KEY, BASE_URL, and MODEL_NAME with values from the provider's setup guid
 - Free tiers, model lists, and limits change often. The reference files are generated from `data.json`; check the provider's own docs before relying on a limit.
 - "Limits undocumented" = the provider doesn't publish rate limits.
 - Don't hardcode API keys. Use environment variables or a secrets manager.
+
+## About
+
+Maintained by [Manifest](https://manifest.build). Source: [mnfst/awesome-free-llm-apis](https://github.com/mnfst/awesome-free-llm-apis).

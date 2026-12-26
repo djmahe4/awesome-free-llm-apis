@@ -1,5 +1,6 @@
 import { TextRouterMiddleware } from './middlewares/TextRouterMiddleware.js';
 import { ImageRouterMiddleware } from './middlewares/ImageRouterMiddleware.js';
+import { DecisionRouterMiddleware } from './middlewares/DecisionRouterMiddleware.js';
 import { AgenticMiddleware } from './middlewares/AgenticMiddleware.js';
 import { WorkspaceContextMiddleware } from './middlewares/WorkspaceContextMiddleware.js';
 import { ResponseCacheMiddleware } from './middlewares/ResponseCacheMiddleware.js';
@@ -21,6 +22,7 @@ let _sharedResponseCache: ResponseCacheMiddleware | null = null;
 let _workspaceContextMiddleware: WorkspaceContextMiddleware | null = null;
 let _sharedRouter: TextRouterMiddleware | null = null;
 let _sharedImageRouter: ImageRouterMiddleware | null = null;
+let _sharedDecisionRouter: DecisionRouterMiddleware | null = null;
 let _agenticMiddleware: AgenticMiddleware | null = null;
 let _searchRouterMiddleware: SearchRouterMiddleware | null = null;
 let _sharedExecutor: LLMExecutor | null = null;
@@ -93,6 +95,16 @@ export function getSharedImageRouter(): ImageRouterMiddleware {
         _sharedImageRouter = new ImageRouterMiddleware(getSharedExecutor());
     }
     return _sharedImageRouter;
+}
+
+/**
+ * Gets the singleton instance of DecisionRouterMiddleware.
+ */
+export function getSharedDecisionRouter(): DecisionRouterMiddleware {
+    if (!_sharedDecisionRouter) {
+        _sharedDecisionRouter = new DecisionRouterMiddleware();
+    }
+    return _sharedDecisionRouter;
 }
 
 /**

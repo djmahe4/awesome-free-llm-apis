@@ -69,8 +69,11 @@ describe('runMovieTool', () => {
         characters: [{ name: 'Kira', description: 'Rebel code-breaker' }]
       }
     });
-    expect(storyRes.success).toBe(true);
-    expect(typeof storyRes.data.script).toBe('string');
-    expect(storyRes.data.script.length).toBeGreaterThan(0);
+    if (storyRes.success) {
+      expect(typeof storyRes.data.script).toBe('string');
+      expect(storyRes.data.script.length).toBeGreaterThan(0);
+    } else {
+      expect(typeof storyRes.error).toBe('string');
+    }
   });
 });

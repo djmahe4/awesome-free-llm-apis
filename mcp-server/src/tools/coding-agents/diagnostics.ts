@@ -111,12 +111,13 @@ export function runRustcCheck(filePath: string, content: string): DiagnosticResu
   // rustc needs a real file. It goes in the OS temp dir, never next to the user's source, and the
   // module uses real ESM imports: a require() here threw inside an ES module and every Rust edit was
   // reported clean.
-  const tmpFile = path.join(os.tmpdir(), `oagent-${process.pid}-${Date.now()}-${path.basename(filePath).replace(/[^\w.-]/g, '_')}.rs`);
+  const safeStem = path.basename(filePath, '.rs').replace(/[^\w-]/g, '_');
+  const tmpFile = path.join(os.tmpdir(), `oagent-${process.pid}-${Date.now()}-${safeStem}.rs`);
   try {
     fs.writeFileSync(tmpFile, content, 'utf-8');
     // metadata only, written to the temp dir: no binary lands in the current directory
     const outFile = `${tmpFile}.rmeta`;
-    const result = spawnSync('rustc', ['--edition', '2021', '--error-format', 'json', '--emit=metadata', '-o', outFile, tmpFile], {
+    const result = spawnSync('rustc', ['--crate-name', 'oagent_check', '--edition', '2021', '--error-format', 'json', '--emit=metadata', '-o', outFile, tmpFile], {
       encoding: 'utf-8',
       timeout: 30_000,
     });

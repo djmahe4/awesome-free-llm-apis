@@ -193,6 +193,7 @@ const TOOLS = [
       { id: 'contextWindow', label: 'Context Window JSON (optional DAG radius/tasks)', type: 'textarea', placeholder: '{"radius":2}', showFor: ['', 'execute', 'resume'] },
       { id: 'verifyLspDiagnostics', label: 'Verify LSP Diagnostics', type: 'toggle', default: true, showFor: ['', 'execute'] },
       { id: 'astEditOps', label: 'AST Edit Ops JSON (optional)', type: 'textarea', placeholder: '[{"pat":"old($$A)","out":"new($$A)"}]', showFor: ['', 'execute', 'resume'] },
+      { id: 'lineEdits', label: 'Line Edits JSON (optional)', type: 'textarea', placeholder: '[{"file":"src/app.ts","startLine":10,"endLine":12,"replace":"..."}]', showFor: ['', 'execute', 'resume'] },
       { id: 'resolve', label: 'Resolve JSON (optional)', type: 'textarea', placeholder: '{"action":"apply"}', showFor: ['', 'execute', 'resume'] },
       { id: 'lspAction', label: 'LSP Action JSON (optional)', type: 'textarea', placeholder: '{"action":"diagnostics"}', showFor: ['', 'execute'] },
     ]
@@ -253,6 +254,19 @@ const TOOLS = [
       { id: 'authorization', label: 'Authorization Framing', type: 'select', options: ['', 'ctf', 'lab', 'consent'], showFor: ['list_capabilities', 'analyze_javascript', 'analyze_artifact', 'get_evidence', 'scan_github', 'inspect_model', 'infer_layer_roles', 'trace_layer_execution', 'reconstruct_training_samples', 'extract_model_layer', 'analyze_model_layer', 'quantize_layer', 'assemble_moe', 'run_reasoning_model', 'run_yolo_nn', 'run_scene_augmentation', 'run_depth_parallax', 'animate_still', 'reverse_vlm_generate', 'separate_audio_stems', 'inspect_ocr_tokens', 'program_weight_space'] },
       { id: 'sessionId', label: 'Session ID (Async)', type: 'text', placeholder: 'sess-123', showFor: ['status', 'abort', 'scan_github', 'inspect_model', 'infer_layer_roles', 'trace_layer_execution', 'reconstruct_training_samples', 'extract_model_layer', 'analyze_model_layer', 'quantize_layer', 'assemble_moe', 'run_reasoning_model', 'run_yolo_nn', 'run_scene_augmentation', 'run_depth_parallax', 'animate_still', 'reverse_vlm_generate', 'separate_audio_stems', 'inspect_ocr_tokens', 'program_weight_space'] },
       { id: 'options', label: 'Analysis Options (JSON)', type: 'textarea', placeholder: '{"depthMode":"model","depthLayers":16,"method":"htdemucs","explicitConsentAck":true}', showFor: ['analyze_javascript', 'analyze_artifact', 'scan_github', 'inspect_model', 'infer_layer_roles', 'trace_layer_execution', 'reconstruct_training_samples', 'extract_model_layer', 'analyze_model_layer', 'quantize_layer', 'assemble_moe', 'run_reasoning_model', 'run_yolo_nn', 'run_scene_augmentation', 'run_depth_parallax', 'animate_still', 'reverse_vlm_generate', 'separate_audio_stems', 'inspect_ocr_tokens', 'program_weight_space', 'animate_concept'] }
+    ]
+  },
+  {
+    id: 'voice_tool', label: 'voice_tool', icon: '🎙️',
+    tag: 'Gemini Live Voice',
+    fields: [
+      { id: 'topic', label: 'Topic', type: 'textarea', placeholder: 'Research question or topic to voice-discuss' },
+      { id: 'voice', label: 'Voice', type: 'select', options: ['Kore', 'Puck', 'Aoede', 'Charon'] },
+      { id: 'listenSeconds', label: 'Listen Seconds', type: 'number', placeholder: '25' },
+      { id: 'followupTurns', label: 'Follow-up Turns', type: 'number', placeholder: '1' },
+      { id: 'offlineOnly', label: 'Offline Only (skip search grounding)', type: 'checkbox' },
+      { id: 'audioFile', label: 'Audio File Path (optional headless WAV)', type: 'text', placeholder: 'path/to/input.wav' },
+      { id: 'resumeHandle', label: 'Resume Handle (optional)', type: 'text', placeholder: 'session handle' }
     ]
   }
 ];

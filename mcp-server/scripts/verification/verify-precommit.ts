@@ -628,6 +628,101 @@ async function main() {
   for (const w of findRetrylessRemovals(testFiles)) console.warn(`⚠ ${w.file}: ${w.problem}`);
   console.log('✓ Every test that writes to the temp directory removes it.');
 
+  // 8. Skill bundle /api/tool curl payload check & package.json script target check
+  console.log('\n8. Verifying skill bundle /api/tool payloads and package.json script targets...');
+  const bundlesDir = path.join(mcpDir, 'docs', 'skill', 'bundles');
+  const badCurlExamples: string[] = [];
+  if (fs.existsSync(bundlesDir)) {
+    for (const entry of fs.readdirSync(bundlesDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const skillFile = path.join(bundlesDir, entry.name, 'SKILL.md');
+      if (!fs.existsSync(skillFile)) continue;
+      const content = fs.readFileSync(skillFile, 'utf-8');
+      if (content.includes('/api/tool') && /"args"\s*:/.test(content)) {
+        badCurlExamples.push(path.relative(mcpDir, skillFile));
+      }
+    }
+  }
+  if (badCurlExamples.length > 0) {
+    console.error(`✗ Skill bundle /api/tool curl example uses "args" instead of "params": ${badCurlExamples.join(', ')}`);
+    process.exit(1);
+  }
+  console.log('✓ All skill bundle /api/tool curl examples use "params" instead of "args".');
+
+  const pkgPath = path.join(mcpDir, 'package.json');
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8')) as { scripts?: Record<string, string> };
+  const knownMissingScriptTargets = new Set([
+    'smoke-test:searxng -> scripts/verification/searxng-smoke-test.ts',
+    'samples -> benchmarks/generate-live-samples.ts',
+    'smoke:media -> scripts/smoke/test_media_modalities_smoke.ts',
+  ]);
+  const missingScriptTargets: string[] = [];
+  for (const [scriptName, cmd] of Object.entries(pkg.scripts || {})) {
+    const match = cmd.match(/\b(?:tsx|node)\s+(?:--[^\s]+\s+)*([A-Za-z0-9_./-]+\.(?:ts|js|mjs|cjs))\b/);
+    if (!match) continue;
+    const target = match[1];
+    if (target.startsWith('dist/')) continue; // build output may not exist pre-build
+    if (!fs.existsSync(path.join(mcpDir, target))) {
+      const entry = `${scriptName} -> ${target}`;
+      if (knownMissingScriptTargets.has(entry)) {
+        console.warn(`⚠ Known missing package.json script target: ${entry}`);
+      } else {
+        missingScriptTargets.push(entry);
+      }
+    }
+  }
+  if (missingScriptTargets.length > 0) {
+    console.error(`✗ package.json script targets missing on disk: ${missingScriptTargets.join(', ')}`);
+    process.exit(1);
+  }
+  console.log('✓ No new missing package.json script targets.');
+
+  // 9. Verify tool and subtool/action schema coverage in skill bundles and master references/
+  console.log('\n9. Verifying tool and subtool schemas in skill bundles and master skill references/...');
+  const mcpIndexContent = fs.readFileSync(path.join(mcpDir, 'src', 'mcp', 'index.ts'), 'utf-8');
+  const skillRefsDir = path.join(mcpDir, 'docs', 'skill', 'references');
+  const skillSchemaWarnings: string[] = [];
+  for (const tool of registeredTools) {
+    const bundlePath = path.join(bundlesDir, tool, 'SKILL.md');
+    const refPath = path.join(skillRefsDir, `${tool}.md`);
+    if (!fs.existsSync(bundlePath)) {
+      skillSchemaWarnings.push(`Missing bundle: docs/skill/bundles/${tool}/SKILL.md`);
+    }
+    if (!fs.existsSync(refPath)) {
+      skillSchemaWarnings.push(`Missing reference: docs/skill/references/${tool}.md`);
+    }
+    const blockStart = mcpIndexContent.indexOf(`name: '${tool}'`);
+    if (blockStart === -1) continue;
+    const nextToolStart = mcpIndexContent.indexOf(`name: '`, blockStart + 10);
+    const block = mcpIndexContent.slice(blockStart, nextToolStart === -1 ? mcpIndexContent.length : nextToolStart);
+    const actionEnumMatch = block.match(/action\s*:\s*\{[^}]*enum\s*:\s*\[([^\]]+)\]/s);
+    if (!actionEnumMatch) continue;
+    const actions = [...actionEnumMatch[1].matchAll(/['"]([^'"]+)['"]/g)].map((m) => m[1]);
+    if (actions.length === 0) continue;
+
+    if (fs.existsSync(bundlePath)) {
+      const bundleText = fs.readFileSync(bundlePath, 'utf-8');
+      const missingInBundle = actions.filter((a) => !bundleText.includes(a));
+      if (missingInBundle.length > 0) {
+        skillSchemaWarnings.push(`[${tool}] bundle missing actions: ${missingInBundle.join(', ')}`);
+      }
+    }
+    if (fs.existsSync(refPath)) {
+      const refText = fs.readFileSync(refPath, 'utf-8');
+      const missingInRef = actions.filter((a) => !refText.includes(a));
+      if (missingInRef.length > 0) {
+        skillSchemaWarnings.push(`[${tool}] reference missing actions: ${missingInRef.join(', ')}`);
+      }
+    }
+  }
+  if (skillSchemaWarnings.length > 0) {
+    for (const w of skillSchemaWarnings) {
+      console.warn(`⚠ Skill schema gap: ${w}`);
+    }
+  } else {
+    console.log('✓ All tool and subtool/action schemas covered in bundles and master references/.');
+  }
+
   console.log('\n=== All Pre-Commit Checks Passed Successfully ===');
 }
 
