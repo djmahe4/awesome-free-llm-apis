@@ -90,7 +90,7 @@ describe('use_free_llm input validation', () => {
       id: 'cached-id',
       object: 'chat.completion',
       created: Date.now(),
-      model: 'llama-3.3-70b-versatile',
+      model: 'openai/gpt-oss-120b',
       choices: [{ index: 0, message: { role: 'assistant', content: 'cached' }, finish_reason: 'stop' }],
     };
 
@@ -99,10 +99,13 @@ describe('use_free_llm input validation', () => {
     const groq = registry.getProvider('groq');
     if (!groq) return;
 
+    vi.spyOn(registry, 'getAvailableProviders').mockReturnValue([groq]);
     const chatSpy = vi.spyOn(groq, 'chat').mockResolvedValue(mockResponse);
 
     const input = {
-      model: 'llama-3.3-70b-versatile',
+      provider: 'groq',
+      fallback: false,
+      model: 'openai/gpt-oss-120b',
       messages: [{ role: 'user' as const, content: 'unique-cache-test-xyz' }],
     };
 
@@ -160,12 +163,12 @@ describe('use_free_llm input validation', () => {
       id: 'one-pass-test-id',
       object: 'chat.completion',
       created: Date.now(),
-      model: 'llama-3.3-70b-versatile',
+      model: 'openai/gpt-oss-120b',
       choices: [{ index: 0, message: { role: 'assistant' as const, content: 'Base response' }, finish_reason: 'stop' }],
     });
 
     const result = await useFreeLLM({
-      model: 'llama-3.3-70b-versatile',
+      model: 'openai/gpt-oss-120b',
       // a different prompt from the test above: replies are cached by prompt, and that one was stored with the tips on it
       messages: [{ role: 'user', content: 'fix TypeError JSON error in the one-pass caller' }],
       workspace_root: process.cwd(),

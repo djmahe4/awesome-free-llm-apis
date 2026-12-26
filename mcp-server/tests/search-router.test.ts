@@ -6,6 +6,11 @@ import { TaskType, type PipelineContext } from '../src/pipeline/middleware.js';
 describe('SearchRouterMiddleware', () => {
     beforeEach(() => {
         vi.unstubAllEnvs();
+        vi.stubEnv('TINYFISH_API_KEY', '');
+        vi.stubEnv('TAVILY_API_KEY', '');
+        vi.stubEnv('JINA_API_KEY', '');
+        vi.stubEnv('SEARXNG_BASE_URL', '');
+        vi.stubEnv('SEARXNG_URL', '');
         (SearchProviderRegistry as any).instance = undefined;
     });
 
@@ -114,6 +119,11 @@ describe('SearchRouterMiddleware', () => {
 describe('SearchProviderRegistry availability', () => {
     beforeEach(() => {
         vi.unstubAllEnvs();
+        vi.stubEnv('TINYFISH_API_KEY', '');
+        vi.stubEnv('TAVILY_API_KEY', '');
+        vi.stubEnv('JINA_API_KEY', '');
+        vi.stubEnv('SEARXNG_BASE_URL', '');
+        vi.stubEnv('SEARXNG_URL', '');
         (SearchProviderRegistry as any).instance = undefined;
     });
     afterEach(() => vi.unstubAllEnvs());
@@ -157,6 +167,11 @@ describe('SearchProviderRegistry availability', () => {
 describe('JinaSearchProvider — intelligent extraction', () => {
     beforeEach(() => {
         vi.unstubAllEnvs();
+        vi.stubEnv('TINYFISH_API_KEY', '');
+        vi.stubEnv('TAVILY_API_KEY', '');
+        vi.stubEnv('JINA_API_KEY', '');
+        vi.stubEnv('SEARXNG_BASE_URL', '');
+        vi.stubEnv('SEARXNG_URL', '');
         (SearchProviderRegistry as any).instance = undefined;
     });
     afterEach(() => {
@@ -221,6 +236,11 @@ describe('JinaSearchProvider — intelligent extraction', () => {
 describe('TavilySearchProvider — intelligent extraction', () => {
     beforeEach(() => {
         vi.unstubAllEnvs();
+        vi.stubEnv('TINYFISH_API_KEY', '');
+        vi.stubEnv('TAVILY_API_KEY', '');
+        vi.stubEnv('JINA_API_KEY', '');
+        vi.stubEnv('SEARXNG_BASE_URL', '');
+        vi.stubEnv('SEARXNG_URL', '');
         (SearchProviderRegistry as any).instance = undefined;
     });
     afterEach(() => {
@@ -293,6 +313,11 @@ describe('TavilySearchProvider — intelligent extraction', () => {
 describe('TinyFishSearchProvider — two-phase extraction', () => {
     beforeEach(() => {
         vi.unstubAllEnvs();
+        vi.stubEnv('TINYFISH_API_KEY', '');
+        vi.stubEnv('TAVILY_API_KEY', '');
+        vi.stubEnv('JINA_API_KEY', '');
+        vi.stubEnv('SEARXNG_BASE_URL', '');
+        vi.stubEnv('SEARXNG_URL', '');
         (SearchProviderRegistry as any).instance = undefined;
     });
     afterEach(() => {
@@ -377,7 +402,3 @@ describe('DdgsMcpSearchProvider & parseDdgSearchResults', () => {
         expect(results[0].fullContent).toBe('# Extracted DDG Content');
     });
 });
-
-
-
-
