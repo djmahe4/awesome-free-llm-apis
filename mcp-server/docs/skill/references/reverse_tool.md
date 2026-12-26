@@ -118,3 +118,24 @@ Evidence records are persisted to `.free-llm-mcp/evidence/` or session cache and
 - **Invalid Evidence ID**: Returns `{ success: false, error: 'Evidence ID not found: <id>' }`.
 - **Invalid GitHub Target**: Returns error if target is not `owner/repo` or valid GitHub URL.
 - **GitHub Rate Limit**: Returns `{ success: false, error: 'GitHub API quota exhausted or rate limit hit. Provide a valid GITHUB_TOKEN.' }`.
+
+## Additional Actions
+- `abort` — cancels an active reverse-engineering job.
+- `inspect_model` — inspects model architecture and metadata.
+- `infer_layer_roles` — infers semantic roles of model layers.
+- `trace_layer_execution` — traces execution through model layers.
+- `reconstruct_training_samples` — reconstructs candidate training samples.
+- `extract_model_layer` — extracts an individual model layer.
+- `analyze_model_layer` — analyzes weights/structure of a model layer.
+- `quantize_layer` — quantizes a model layer.
+- `assemble_moe` — assembles Mixture-of-Experts routing artifacts.
+- `run_reasoning_model` — executes a reasoning-model analysis pass.
+- `run_yolo_nn` — runs YOLO object detection analysis.
+- `run_scene_augmentation` — augments scene geometry/assets.
+- `run_depth_parallax` — computes depth parallax output.
+- `animate_still` — animates a still image.
+- `reverse_vlm_generate` — runs reverse VLM generation.
+- `separate_audio_stems` — separates audio into stems via Demucs.
+- `inspect_ocr_tokens` — inspects OCR token outputs.
+- `program_weight_space` — applies programmatic weight-space transformations.
+- `animate_concept` — generates an animated concept visualization artifact.

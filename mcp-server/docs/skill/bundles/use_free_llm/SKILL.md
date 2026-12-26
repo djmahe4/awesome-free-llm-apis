@@ -131,3 +131,6 @@ A `string[]` field on `use_free_llm` and `load_skill_prompt`. It is the primary 
 
 1. Model/provider metadata and completion text (or partial-result status for agentic runs).
 2. Usage/token counts per memory layer when workspace mode is active.
+
+## Action Index
+- `abort` — cancels an active/paused agentic execution run.
