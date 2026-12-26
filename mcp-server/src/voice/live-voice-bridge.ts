@@ -103,7 +103,10 @@ export function attachLiveVoiceBridge(
 
   const isAllowedOrigin = (req: IncomingMessage): boolean => {
     const origin = req.headers.origin;
-    if (!origin) return true; // non-browser clients (CLI, tests)
+    if (!origin) {
+      const addr = req.socket?.remoteAddress || '';
+      return addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+    }
     try {
       const originUrl = new URL(origin);
       const reqHost = (req.headers.host || '').split(':')[0].toLowerCase();

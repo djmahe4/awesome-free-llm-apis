@@ -1,5 +1,6 @@
 import { loadCodingAgentsSettings, isSkippedTest } from './settings.js';
 import { spawn, spawnSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { withApiTrap } from './api-trap.js';
@@ -229,12 +230,29 @@ export interface VerifyPipelineResult {
   logFilePath?: string;
 }
 
+function isInsideRealRoot(root: string, target: string): boolean {
+  const realRoot = path.resolve(root);
+  let resolvedTarget = path.resolve(target);
+  try {
+    resolvedTarget = realpathSync(resolvedTarget);
+  } catch {
+    // target may not exist yet; fall back to lexical check
+  }
+  let resolvedRoot = realRoot;
+  try {
+    resolvedRoot = realpathSync(realRoot);
+  } catch {
+    // keep lexical root if inaccessible
+  }
+  const rel = path.relative(resolvedRoot, resolvedTarget);
+  return !rel.startsWith('..') && !path.isAbsolute(rel);
+}
+
 function resolveSafeCwd(workspaceRoot: string, relCwd?: string): { ok: true; cwd: string } | { ok: false; reason: string } {
   const root = path.resolve(workspaceRoot);
   if (!relCwd || relCwd === '.') return { ok: true, cwd: root };
   const target = path.resolve(root, relCwd);
-  const rel = path.relative(root, target);
-  if (rel.startsWith('..') || path.isAbsolute(rel)) {
+  if (!isInsideRealRoot(root, target)) {
     return { ok: false, reason: `cwd "${relCwd}" resolves outside workspaceRoot` };
   }
   return { ok: true, cwd: target };
@@ -265,8 +283,7 @@ export async function runVerifyPipeline(
     if (step.invariant) {
       const invStart = Date.now();
       const targetPath = path.resolve(stepCwd, step.invariant.file);
-      const rel = path.relative(path.resolve(workspaceRoot), targetPath);
-      if (rel.startsWith('..') || path.isAbsolute(rel)) {
+      if (!isInsideRealRoot(workspaceRoot, targetPath)) {
         allOk = false;
         logs.push({ label, cwd: stepCwd, ok: false, exitCode: null, durationMs: 0, failedCases: [], outputTail: '', reason: 'invariant file outside workspaceRoot' });
         break;

@@ -1,5 +1,34 @@
 # Changelog
 
+## v1.1.5 – Live Voice Bridge, Decision Routing, CLōD/Vaaya/Inpherio Providers & Zero-Vulnerability Audit (December 2026)
+
+### 🚀 Highlights
+
+- **`voice_tool` & Gemini Live Duplex Audio** (PR #184, #191, #192, #193):
+  - Added `voice_tool` (`src/tools/voice-tool.ts`) with Gemini Live (`gemini-3.8-live`, `gemini-live-2.5-flash-preview`), `session_resumption`, `offlineOnly`, and `node-record-lpcm16` capture.
+  - Added `/ws/voice` duplex WebSocket bridge (`src/voice/live-voice-bridge.ts`) with loopback-checked origin validation, Playground mic UI, `/api/tts`, and `audio/*` upload support.
+  - Enabled Playground SSE streaming (`dashboard/js/05-playground-chat.js`) with `params.stream = true`, `chunk.chunk` parsing, trailing buffer flush, and odd-length PCM16 guard.
+- **New Free LLM Providers & Model Router Sync** (PR #194, #195):
+  - Added **Inpherio** (`inpherio.ts`, `INPHERIO_API_KEY`), **CLōD** (`clod.ts`, `CLOD_API_KEY`), and **Vaaya** (`vaaya.ts`, `VAAYA_API_KEY`) with live smoke tests.
+  - Synced upstream `data.json` rate limits: `GroqProvider` (`10 RPM / 100 RPD`), `InpherioProvider` (`25 RPD / 20K TPD`).
+  - Added `isEmbedding` / `isEmbeddingOnlyModel()` and `isAudio` isolation so embeddings-only and Gemini Live models never enter `TextRouterMiddleware` text-chat fallbacks.
+  - Added `clod/gemma-4-31b-it`, `clod/qwen3p5-9b` (`isVision/isReasoning/isCoder`), `clod/trinity-mini`, `stealth/glyph-cluster`, and pruned dead models (`cohere/north-mini-code:free`, `nvidia/nemotron-3-ultra-550b-a55b:free`, `recursive/flint-v1.0:free`, `dots-studio/dots-3-note-preview:free`, `codestral-latest`, `XingChenAGI/Xing4.0-29B`).
+- **Decision & Workspace Routing** (PR #186):
+  - Added `DecisionRouterMiddleware` (Ollama `laya:421m-typed-decisions-bf16`, NVIDIA `pplx-decider-v1.3`, Inpherio `d3:2b`) ahead of `WorkspaceContextMiddleware` and fixed `AgenticMiddleware` strict-steering.
+- **Markdown-First Formatter, Trust Hardening & Persistent SearXNG** (PR #187, #188, #190):
+  - Added `src/utils/mcp-formatter.ts` (`formatToolResult` with slidable pagination, `Number.isFinite` coercion, and `isError` propagation).
+  - Hardened SearXNG lifecycle (`--restart unless-stopped`, port/policy/mount inspection, single-flight autostart) and restored `scripts/verification/searxng-smoke-test.ts`.
+  - Purged cyber test debris, fixed `sullo/nikto`, enforced honest `success: false` contracts across tools, and added `env-health-check.ts` warnings for missing `laya` / `grep-ast`.
+- **`coding_agents` Verify Pipeline & Skill Curl Docs** (PR #185, #189):
+  - Added `runVerifyPipeline` with `realpathSync` symlink containment checks, `try/catch` regex handling in `applyLineEdits`, and `lineEdits` Playground/Quickstart inputs (`replace` schema).
+  - Added `docs/skill/references/dashboard-curl-debugging.md` and hardened `verify-precommit.ts` (Steps 1–8).
+
+### 🔒 Security & Tooling
+
+- **Zero Vulnerabilities**: Added `overrides` for `domutils` (`^4.1.2`), `css-what` (`^8.1.0`), and `parse5` (`^8.1.1`) in `mcp-server/package.json` — `npm audit` reports **0 vulnerabilities**.
+- **Version Bump**: Updated `mcp-server/package.json` `1.1.4` → `1.1.5`.
+- **CI & WS Hardening**: Added `set -o pipefail` to `.github/workflows/sponsors-check.yml` and restricted missing-`Origin` `/ws/voice` upgrades to loopback addresses.
+
 ## v1.1.4 – Runcrate Provider, Skill Bundle Architecture, Offline Doc-Watch Mapper & Security Fixes (December 2026)
 
 ### 🚀 Highlights

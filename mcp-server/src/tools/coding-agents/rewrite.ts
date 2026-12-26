@@ -260,7 +260,13 @@ export function applyLineEdits(
       appliedCount++;
     } else if (op.pattern !== undefined) {
       if (op.isRegex) {
-        const re = new RegExp(op.pattern, op.replaceAll ? 'g' : '');
+        let re: RegExp;
+        try {
+          re = new RegExp(op.pattern, op.replaceAll ? 'g' : '');
+        } catch (err: any) {
+          errors.push(`invalid lineEdit regex "${op.pattern}": ${err?.message || String(err)}`);
+          continue;
+        }
         if (!re.test(current)) {
           errors.push(`lineEdit regex matched 0 occurrences: ${op.pattern}`);
           continue;

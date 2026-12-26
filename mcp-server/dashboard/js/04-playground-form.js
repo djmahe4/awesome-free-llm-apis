@@ -193,7 +193,7 @@ const TOOLS = [
       { id: 'contextWindow', label: 'Context Window JSON (optional DAG radius/tasks)', type: 'textarea', placeholder: '{"radius":2}', showFor: ['', 'execute', 'resume'] },
       { id: 'verifyLspDiagnostics', label: 'Verify LSP Diagnostics', type: 'toggle', default: true, showFor: ['', 'execute'] },
       { id: 'astEditOps', label: 'AST Edit Ops JSON (optional)', type: 'textarea', placeholder: '[{"pat":"old($$A)","out":"new($$A)"}]', showFor: ['', 'execute', 'resume'] },
-      { id: 'lineEdits', label: 'Line Edits JSON (optional)', type: 'textarea', placeholder: '[{"file":"src/app.ts","startLine":10,"endLine":12,"content":"..."}]', showFor: ['', 'execute', 'resume'] },
+      { id: 'lineEdits', label: 'Line Edits JSON (optional)', type: 'textarea', placeholder: '[{"file":"src/app.ts","startLine":10,"endLine":12,"replace":"..."}]', showFor: ['', 'execute', 'resume'] },
       { id: 'resolve', label: 'Resolve JSON (optional)', type: 'textarea', placeholder: '{"action":"apply"}', showFor: ['', 'execute', 'resume'] },
       { id: 'lspAction', label: 'LSP Action JSON (optional)', type: 'textarea', placeholder: '{"action":"diagnostics"}', showFor: ['', 'execute'] },
     ]

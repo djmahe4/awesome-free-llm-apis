@@ -32,7 +32,9 @@ jobs:
         with:
           node-version: '22'
       - name: Check the sponsors
-        run: node scripts/check-sponsors.js --apply | tee "$RUNNER_TEMP/result.json"
+        run: |
+          set -o pipefail
+          node scripts/check-sponsors.js --apply | tee "$RUNNER_TEMP/result.json"
       - name: Open the pull request that removes the ended sponsors
         id: pr
         run: |

@@ -1009,7 +1009,8 @@ function enqueuePcm16Playback(base64Data, sampleRate = 24000) {
   const bin = atob(base64Data);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  const int16 = new Int16Array(bytes.buffer);
+  const evenLen = bytes.byteLength - (bytes.byteLength % 2);
+  const int16 = new Int16Array(bytes.buffer, bytes.byteOffset, evenLen / 2);
   const float32 = new Float32Array(int16.length);
   for (let i = 0; i < int16.length; i++) float32[i] = int16[i] / 0x8000;
 
