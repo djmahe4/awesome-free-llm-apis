@@ -677,6 +677,52 @@ async function main() {
   }
   console.log('✓ No new missing package.json script targets.');
 
+  // 9. Verify tool and subtool/action schema coverage in skill bundles and master references/
+  console.log('\n9. Verifying tool and subtool schemas in skill bundles and master skill references/...');
+  const mcpIndexContent = fs.readFileSync(path.join(mcpDir, 'src', 'mcp', 'index.ts'), 'utf-8');
+  const skillRefsDir = path.join(mcpDir, 'docs', 'skill', 'references');
+  const skillSchemaWarnings: string[] = [];
+  for (const tool of registeredTools) {
+    const bundlePath = path.join(bundlesDir, tool, 'SKILL.md');
+    const refPath = path.join(skillRefsDir, `${tool}.md`);
+    if (!fs.existsSync(bundlePath)) {
+      skillSchemaWarnings.push(`Missing bundle: docs/skill/bundles/${tool}/SKILL.md`);
+    }
+    if (!fs.existsSync(refPath)) {
+      skillSchemaWarnings.push(`Missing reference: docs/skill/references/${tool}.md`);
+    }
+    const blockStart = mcpIndexContent.indexOf(`name: '${tool}'`);
+    if (blockStart === -1) continue;
+    const nextToolStart = mcpIndexContent.indexOf(`name: '`, blockStart + 10);
+    const block = mcpIndexContent.slice(blockStart, nextToolStart === -1 ? mcpIndexContent.length : nextToolStart);
+    const actionEnumMatch = block.match(/action\s*:\s*\{[^}]*enum\s*:\s*\[([^\]]+)\]/s);
+    if (!actionEnumMatch) continue;
+    const actions = [...actionEnumMatch[1].matchAll(/['"]([^'"]+)['"]/g)].map((m) => m[1]);
+    if (actions.length === 0) continue;
+
+    if (fs.existsSync(bundlePath)) {
+      const bundleText = fs.readFileSync(bundlePath, 'utf-8');
+      const missingInBundle = actions.filter((a) => !bundleText.includes(a));
+      if (missingInBundle.length > 0) {
+        skillSchemaWarnings.push(`[${tool}] bundle missing actions: ${missingInBundle.join(', ')}`);
+      }
+    }
+    if (fs.existsSync(refPath)) {
+      const refText = fs.readFileSync(refPath, 'utf-8');
+      const missingInRef = actions.filter((a) => !refText.includes(a));
+      if (missingInRef.length > 0) {
+        skillSchemaWarnings.push(`[${tool}] reference missing actions: ${missingInRef.join(', ')}`);
+      }
+    }
+  }
+  if (skillSchemaWarnings.length > 0) {
+    for (const w of skillSchemaWarnings) {
+      console.warn(`⚠ Skill schema gap: ${w}`);
+    }
+  } else {
+    console.log('✓ All tool and subtool/action schemas covered in bundles and master references/.');
+  }
+
   console.log('\n=== All Pre-Commit Checks Passed Successfully ===');
 }
 
